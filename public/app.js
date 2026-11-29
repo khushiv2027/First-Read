@@ -7,37 +7,54 @@ let cfg, current = null, areaFilter = null;
 const sel = { industries: [], markets: [], companies: [] };
 
 const opt = (v, label = v) => `<option value="${esc(v)}">${esc(label)}</option>`;
-const hint = t => { $('#hint').textContent = t || ''; };
 
-// ---------- the form: chip pickers with limits ----------
-function chipsHtml(group, values, labelOf = v => v) {
-  const max = cfg.selectLimits[group];
-  const full = sel[group].length >= max;
-  return values.map(v => {
-    const on = sel[group].includes(v);
-    return `<button type="button" class="chip${on ? ' on' : ''}${!on && full ? ' full' : ''}" data-g="${group}" data-v="${esc(v)}" aria-pressed="${on}">${esc(labelOf(v))}</button>`;
-  }).join('');
-}
+// ---------- the form: multi-select dropdowns + a "Your brief covers" strip ----------
+const SHORT = { Semiconductors: 'Semis', 'Fintech/Banking': 'Fintech', 'Kaynes Technology': 'Kaynes', 'Tata Electronics': 'Tata Elec.' };
+const NOUN = { industries: 'industries', markets: 'markets', companies: 'companies' };
 function companyOptions() { return sel.industries.flatMap(i => Object.keys(cfg.industries[i].companies)); }
-function drawChips() {
-  sel.companies = sel.companies.filter(c => companyOptions().includes(c));
-  $('#industries').innerHTML = chipsHtml('industries', Object.keys(cfg.industries));
-  $('#markets').innerHTML = chipsHtml('markets', cfg.markets);
-  $('#companies').innerHTML = chipsHtml('companies', companyOptions());
+function optionsOf(g) { return g === 'industries' ? Object.keys(cfg.industries) : g === 'markets' ? cfg.markets : companyOptions(); }
+function boxLabel(g) {
+  const v = sel[g];
+  if (!v.length) return g === 'companies' ? 'All companies' : 'Choose';
+  if (v.length === 1) return v[0];
+  const two = v.map(x => SHORT[x] || x).join(', ');
+  return two.length <= 18 ? two : `${SHORT[v[0]] || v[0]} +${v.length - 1}`;
 }
+function drawForm() {
+  sel.companies = sel.companies.filter(c => companyOptions().includes(c));
+  document.querySelectorAll('.dd').forEach(dd => {
+    const g = dd.dataset.g, max = cfg.selectLimits[g], full = sel[g].length >= max, open = dd.classList.contains('open');
+    dd.innerHTML = `<button type="button" class="dd-btn" aria-haspopup="true" aria-expanded="${open}">${esc(boxLabel(g))}</button>
+      <div class="dd-panel"${open ? '' : ' hidden'}>${optionsOf(g).map(o => {
+        const on = sel[g].includes(o), off = !on && full;
+        return `<label class="dd-opt${off ? ' off' : ''}"><input type="checkbox" data-v="${esc(o)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span>${esc(o)}</span></label>`;
+      }).join('')}<div class="dd-note">Up to ${max} ${NOUN[g]}${g === 'companies' ? ' (optional)' : ''}</div></div>`;
+  });
+  const pills = [...sel.industries, ...sel.markets, ...sel.companies];
+  $('#covers').innerHTML = `<span class="covers-l">Your brief covers</span>${pills.map(p => `<span class="cpill">${esc(p)}</span>`).join('')}`;
+}
+const closeAll = except => document.querySelectorAll('.dd.open').forEach(d => { if (d !== except) { d.classList.remove('open'); d.querySelector('.dd-panel').hidden = true; d.querySelector('.dd-btn').setAttribute('aria-expanded', 'false'); } });
 document.addEventListener('click', e => {
-  const c = e.target.closest('.chip[data-g]');
-  if (!c) return;
-  const g = c.dataset.g, v = c.dataset.v, max = cfg.selectLimits[g];
-  const i = sel[g].indexOf(v);
-  if (i >= 0) {
-    if (g !== 'companies' && sel[g].length === 1) return hint(`Keep at least one ${g === 'industries' ? 'industry' : 'market'}.`);
-    sel[g].splice(i, 1); hint('');
-  } else {
-    if (sel[g].length >= max) return hint(`Up to ${max} ${g}. Remove one to add another.`);
-    sel[g].push(v); hint('');
+  const btn = e.target.closest('.dd-btn');
+  if (btn) {
+    const dd = btn.parentElement; closeAll(dd);
+    const open = !dd.classList.contains('open');
+    dd.classList.toggle('open', open); dd.querySelector('.dd-panel').hidden = !open; btn.setAttribute('aria-expanded', String(open));
+    return;
   }
-  drawChips();
+  if (!e.target.closest('.dd')) closeAll();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+document.addEventListener('change', e => {
+  const cb = e.target.closest('.dd-opt input');
+  if (!cb) return;
+  const g = cb.closest('.dd').dataset.g, v = cb.dataset.v, i = sel[g].indexOf(v);
+  if (cb.checked && i < 0 && sel[g].length < cfg.selectLimits[g]) sel[g].push(v);
+  if (!cb.checked && i >= 0) {
+    if (g !== 'companies' && sel[g].length === 1) cb.checked = true; // one industry and one market are required
+    else sel[g].splice(i, 1);
+  }
+  drawForm();
 });
 
 async function init() {
@@ -52,7 +69,7 @@ async function init() {
   if (!sel.industries.length) sel.industries = [Object.keys(cfg.industries)[0]];
   if (!sel.markets.length) sel.markets = [cfg.markets[0]];
   sel.companies = (saved.companies || []).slice(0, 3);
-  drawChips();
+  drawForm();
 
   const q = new URLSearchParams(location.search);
   if (q.get('id')) {
@@ -74,7 +91,7 @@ $('#form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const body = { role: $('#role').value, industries: sel.industries, markets: sel.markets, companies: sel.companies };
   localStorage.setItem('fr-form2', JSON.stringify(body));
-  $('#go').disabled = true; $('#err').hidden = true; hint('');
+  closeAll(); $('#go').disabled = true; $('#err').hidden = true;
   $('#status').hidden = false; $('#bar').style.width = '4%'; $('#stepText').textContent = 'Starting';
   try {
     const r = await fetch('/api/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -150,7 +167,7 @@ function render(b) {
   if (cfg) {
     $('#role').value = b.input.role;
     sel.industries = [...b.input.industries]; sel.markets = [...b.input.markets]; sel.companies = [...b.input.companies];
-    drawChips();
+    drawForm();
   }
   const subject = [...b.input.companies, ...(b.input.companies.length ? [] : b.input.industries)].join(', ');
   const items = areaFilter ? b.items.filter(it => it.areas.includes(areaFilter)) : b.items;
