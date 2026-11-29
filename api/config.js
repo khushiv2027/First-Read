@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     noiseRules: NOISE_RULES.map(([label, re]) => ({ label, pattern: re.source })),
     sourceTiers: SOURCE_TIERS,
     prompts: PROMPTS, models: modelChain(),
-    status: { groq: !!process.env.GROQ_API_KEY, email: emailConfigured(), redis: store.hasRedis() },
+    status: { groq: !!process.env.GROQ_API_KEY, gemini: !!process.env.GEMINI_API_KEY, email: emailConfigured(), redis: store.hasRedis() },
     feedback: { up: up || 0, down: down || 0, recent }
   });
 }

@@ -26,7 +26,7 @@ const bar = v => `<div class="bar"><i style="width:${Math.round(v * 100)}%"></i>
   if (!b) { const s = sessionStorage.getItem('fr-last'); if (s) { const x = JSON.parse(s); if (!id || x.id === id) b = x; } }
   let h = '';
 
-  h += `<div class="card"><b>System status:</b> ${pill('LLM (Groq): ' + (cfg.status.groq ? 'connected' : 'not set'), cfg.status.groq ? 'g' : 'r')} ${pill('Email (Gmail SMTP): ' + (cfg.status.email ? 'connected' : 'not set'), cfg.status.email ? 'g' : 'r')} ${pill('Cache/limits (Upstash Redis): ' + (cfg.status.redis ? 'connected' : 'in-memory fallback'), cfg.status.redis ? 'g' : '')}
+  h += `<div class="card"><b>System status:</b> ${pill('LLM (Groq): ' + (cfg.status.groq ? 'connected' : 'not set'), cfg.status.groq ? 'g' : 'r')} ${pill('LLM (Gemini): ' + (cfg.status.gemini ? 'connected' : 'optional, not set'), cfg.status.gemini ? 'g' : '')} ${pill('Email (Gmail SMTP): ' + (cfg.status.email ? 'connected' : 'not set'), cfg.status.email ? 'g' : 'r')} ${pill('Cache/limits (Upstash Redis): ' + (cfg.status.redis ? 'connected' : 'in-memory fallback'), cfg.status.redis ? 'g' : '')}
     <div class="meta" style="margin-top:6px">Model chain (first that answers wins): ${cfg.models.map(esc).join(' → ')}</div></div>`;
 
   if (b) {

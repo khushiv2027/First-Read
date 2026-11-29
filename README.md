@@ -17,5 +17,7 @@ Executive news briefs: hundreds of daily articles in, the few that matter to you
 | `GROQ_API_KEY` | Groq API key |
 | `GMAIL_USER` | Sending Gmail address |
 | `GMAIL_APP_PASSWORD` | Gmail app password (16 characters, no spaces) |
-| `LEAD_MODEL` | Optional. Which Groq model goes first, e.g. `openai/gpt-oss-120b` |
+| `GEMINI_API_KEY` | Optional. Adds Google Gemini to the model chain |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-flash-latest` |
+| `LEAD_MODEL` | Optional. Which Groq model goes first, e.g. `openai/gpt-oss-120b`, or `gemini` |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added automatically when Upstash Redis is connected in Vercel Storage |
