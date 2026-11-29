@@ -20,13 +20,14 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 /* the ask: one sentence that is the whole form */
 .ask{padding:72px 0 40px}
 .greet{color:var(--mute);margin:0 0 10px;font-size:15px}
-.sentence{font-family:var(--serif);font-size:34px;line-height:1.5;font-weight:400;letter-spacing:-.4px;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.28em}
-.comma{margin-left:-.28em}
-.pick select{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1.5px solid #5b5a56;padding:0 1.1em 0 0;cursor:pointer;appearance:none;-webkit-appearance:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23a9a7a1' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 2px center}
-.pick select:hover{border-bottom-color:var(--ink)}
-.pick select option{font-family:var(--sans);font-size:15px;background:#1a1a1d;color:var(--ink)}
-.actions{flex-basis:100%;display:flex;align-items:center;gap:22px;margin-top:28px;font-family:var(--sans);letter-spacing:0}
+.ask-title{font-family:var(--serif);font-weight:400;font-size:34px;letter-spacing:-.4px;line-height:1.25;margin:0 0 26px}
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.field span{display:block;font-size:13px;color:var(--mute);margin-bottom:7px}
+.field select{width:100%;font:500 15.5px var(--sans);color:var(--ink);background:var(--raise);border:1px solid var(--line2);border-radius:10px;padding:12px 36px 12px 14px;cursor:pointer;appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23a9a7a1' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.field select:hover{border-color:#5b5a56}
+.field select option{background:#1a1a1d;color:var(--ink)}
+.actions{grid-column:1/-1;display:flex;align-items:center;gap:22px;margin-top:10px}
 button.primary{white-space:nowrap;background:var(--ink);color:#0b0b0c;border:0;border-radius:999px;padding:13px 26px;font:600 15.5px var(--sans);cursor:pointer}
 button.primary:hover{background:#fff}
 button.primary:disabled{opacity:.55;cursor:wait}
@@ -39,8 +40,9 @@ button.primary:disabled{opacity:.55;cursor:wait}
 /* compact state once a brief exists */
 body.has-brief .ask{padding:24px 0 18px;border-bottom:1px solid var(--line)}
 body.has-brief .greet{display:none}
-body.has-brief .sentence{font-size:19px;line-height:1.75;color:var(--ink2)}
-body.has-brief .actions{margin:10px 0 0;gap:16px}
+body.has-brief .ask-title{display:none}
+body.has-brief .field select{padding:9px 34px 9px 12px;font-size:14.5px}
+body.has-brief .actions{margin-top:4px;gap:16px}
 body.has-brief button.primary{padding:8px 16px;font-size:14px}
 body.has-brief .switch{font-size:13.5px}
 /* progress */
@@ -115,10 +117,8 @@ code{color:var(--mute)}
 .frow.last .fbar{background:var(--ink)}.frow.last .fbar b{color:#0b0b0c}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:720px){
-  .ask{padding:44px 0 30px}.sentence{font-size:26px}
-  body.has-brief .actions{flex-basis:100%;margin:10px 0 0}
+  .ask{padding:44px 0 30px}.ask-title{font-size:27px}.fields{grid-template-columns:1fr 1fr}
   .overview{font-size:22px}.headline{font-size:20px}.minor .headline{font-size:17.5px}
   .frow{grid-template-columns:100px 1fr}
 }
 [hidden]{display:none!important}
-.measure{position:absolute;visibility:hidden;white-space:pre;left:-9999px}

@@ -18,15 +18,12 @@
 <main class="col">
   <section class="ask">
     <p class="greet" id="greet">Good morning.</p>
-    <form id="form" class="sentence" autocomplete="off">
-      <span>Brief me as a</span>
-      <label class="pick"><span class="sr">Role</span><select id="role"></select></label>
-      <span>on</span>
-      <label class="pick"><span class="sr">Industry</span><select id="industry"></select></label>
-      <span>in</span>
-      <label class="pick"><span class="sr">Market</span><select id="market"></select></label><span class="comma">,</span>
-      <span>tracking</span>
-      <label class="pick"><span class="sr">Company</span><select id="company"></select></label><span class="comma">.</span>
+    <h1 class="ask-title">What should we brief you on?</h1>
+    <form id="form" class="fields" autocomplete="off">
+      <label class="field"><span>Your role</span><select id="role"></select></label>
+      <label class="field"><span>Industry</span><select id="industry"></select></label>
+      <label class="field"><span>Market</span><select id="market"></select></label>
+      <label class="field"><span>Company to track</span><select id="company"></select></label>
       <div class="actions">
         <button class="primary" id="go" type="submit">Prepare my brief</button>
         <label class="switch"><input type="checkbox" id="strict"><span class="knob"></span>Only what's material</label>

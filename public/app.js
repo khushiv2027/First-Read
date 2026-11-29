@@ -6,20 +6,10 @@ const STEPS = ['Planning searches', 'Fetching live sources', 'Filtering', 'Funne
 let cfg;
 
 const opt = (v, label = v) => `<option value="${esc(v)}">${esc(label)}</option>`;
-// Each dropdown is as wide as its chosen words, so the sentence reads naturally.
-function fit() {
-  let m = document.querySelector('.measure');
-  if (!m) { m = document.createElement('span'); m.className = 'measure'; document.body.appendChild(m); }
-  document.querySelectorAll('.pick select').forEach(sel => {
-    const cs = getComputedStyle(sel);
-    m.style.font = cs.font; m.style.letterSpacing = cs.letterSpacing;
-    m.textContent = sel.options[sel.selectedIndex]?.text || '';
-    sel.style.width = `calc(${m.offsetWidth}px + 1.15em)`;
-  });
-}
+const fit = () => {};
 function fillCompanies() {
   const comps = cfg.industries[$('#industry').value].companies;
-  $('#company').innerHTML = opt('', 'the whole industry') + Object.keys(comps).map(c => opt(c)).join('');
+  $('#company').innerHTML = opt('', 'All companies') + Object.keys(comps).map(c => opt(c)).join('');
 }
 
 async function init() {
