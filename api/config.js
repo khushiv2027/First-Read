@@ -1,4 +1,4 @@
-// GET /api/config -> presets for the form, plus the live settings shown on the Under the hood page.
+// GET /api/config -> presets for the form, plus the live settings shown on the How it works page.
 import { ROLES, ROLE_LENS, INDUSTRIES, MARKETS, OFFICIAL_FEEDS, WEIGHTS, PICK, NOISE_RULES, SOURCE_TIERS, LIMITS } from '../lib/config.js';
 import { PROMPTS, modelChain } from '../lib/llm.js';
 import { emailConfigured } from '../lib/email.js';
