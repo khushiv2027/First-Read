@@ -9,7 +9,8 @@ const baseUrlOf = req => `${req.headers['x-forwarded-proto'] || 'https'}://${req
 
 export default async function handler(req, res) {
   // GET with ?role=...&industry=...&market=... runs a test brief (no email), so the pipeline can be checked from a link.
-  if (req.method === 'GET' && req.query.role) req.body = { role: req.query.role, industry: req.query.industry, market: req.query.market, company: req.query.company, strict: req.query.strict === '1' };
+  // Lists are comma-separated, e.g. industry=AI,Semiconductors&market=India,US&company=TCS
+  if (req.method === 'GET' && req.query.role) req.body = { role: req.query.role, industries: req.query.industry, markets: req.query.market, companies: req.query.company };
   else if (req.method === 'GET') {
     const id = String(req.query.id || '').replace(/[^a-f0-9]/g, '');
     const brief = id && await store.get(`brief:${id}`);
@@ -38,7 +39,7 @@ export default async function handler(req, res) {
   const compact = !!req.query.compact; // short test output: overview, items, models
   const emit = obj => {
     if (compact && obj.type !== 'done' && obj.type !== 'error') return;
-    if (compact && obj.type === 'done') { const b = obj.brief; obj = { counts: b.counts, quiet: b.quiet, models: b.models, drops: b.drops, overview: b.overview, items: b.items.map(i => ({ bucket: i.bucket, score: i.score, headline: i.headline, why: i.why_it_matters, what: i.what_happened, watch: i.what_to_watch, prev: i.previously, numbers: i.numberCheck.removed })), miss: b.closestMiss?.headline || b.closestMiss?.title, sources: b.sourcesLog.filter(s => !s.ok).map(s => s.query + ': ' + s.error) }; }
+    if (compact && obj.type === 'done') { const b = obj.brief; obj = { ms: b.ms, counts: b.counts, perArea: b.perArea, quiet: b.quiet, models: { ...b.models, attempts: undefined }, materiality: b.materiality, overview: b.overview, glance: b.glance, items: b.items.map(i => ({ areas: i.areas, companies: i.companies, bucket: i.bucket, score: i.score, material: i.material, model: i.model, headline: i.headline, why: i.why_it_matters, what: i.what_happened, watch: i.what_to_watch, prev: i.previously, numbers: i.numberCheck.removed })), miss: b.closestMiss?.headline || b.closestMiss?.title, sources: b.sourcesLog.filter(s => !s.ok).map(s => s.query + ': ' + s.error) }; }
     try { res.write(JSON.stringify(obj) + '\n'); } catch { /* client gone */ }
   };
 

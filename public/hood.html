@@ -6,6 +6,13 @@
 <title>How it works · First Read</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<style>
+.mat-head{display:flex;gap:22px;align-items:center}
+.mat-num{font-family:var(--serif);font-size:44px;line-height:1;color:var(--ink)}.mat-num span{font-size:22px;color:var(--mute)}
+.ok{color:var(--co);font-weight:700}.no{color:var(--geo);font-weight:700}
+.strict{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.strict ol{margin:8px 0 0;padding-left:20px}.strict li{margin:0 0 10px}
+.quietday{font-family:var(--serif);font-size:22px;margin-bottom:4px}
+</style>
 </head>
 <body>
 <header class="top"><div class="col wide top-in"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i><i></i></span>first read</a><nav class="nav"><a href="/">Back to the brief</a></nav></div></header>
@@ -35,34 +42,48 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
     const c = b.counts;
     const dropRows = (o) => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${pill(k + ': ' + v)}`).join(' ') || '<span class="meta">none</span>';
     h += `<h2 class="sec">1. The funnel for this brief</h2>
-      <p class="meta">${esc(b.input.role)} · ${esc(b.input.industry)} · ${esc(b.input.market)}${b.input.company ? ' · ' + esc(b.input.company) : ''}${b.strict ? ' · strict mode' : ''} · ${esc(b.dateLabel)}${b.cached ? ' · reused cached analysis (only role lines rewritten)' : ''}</p>
+      <p class="meta">${esc(b.input.role)} · ${esc((b.areas || []).join(', '))}${b.input.company ? ' · ' + esc(b.input.company) : ''} · ${esc(b.dateLabel)}${b.cached ? ' · reused cached analysis (only role lines rewritten)' : ''}</p>
       ${(() => { const st = [['Articles fetched', c.fetched], ['Passed hard rules', c.afterHard], ['After noise removal', c.afterNoise], ['Distinct events', c.events], ['In the brief', b.items.length]];
         const w = n => Math.max(6, Math.round(100 * Math.sqrt(n / Math.max(1, c.fetched))));
         return `<div class="funnel">${st.map(([l, n], i) => `<div class="frow${i === st.length - 1 ? ' last' : ''}"><span class="l">${l}</span><div class="ftrack"><div class="fbar" style="width:${w(n)}%"><b>${n}</b></div></div></div>`).join('')}</div><br>`; })()}
       <table><tr><th>Stage</th><th>Dropped, by reason</th></tr>
         <tr><td>Hard rules</td><td>${dropRows(b.drops.hard)}</td></tr>
         <tr><td>Noise removal</td><td>${dropRows(b.drops.noise)}</td></tr>
-        <tr><td>Final pick</td><td>Threshold ${b.threshold} · max ${cfg.pick.maxItems} items · max ${cfg.pick.capPerTopic} per topic</td></tr></table>
+        <tr><td>Final pick</td><td>${b.slots} slots for ${b.areas.length} area(s) (1 area → 5, 2 → 7, 3–4 → 8) · ${b.multi ? 'each area gets its best event first, then ' : ''}best score wins · floor ${b.threshold} · max ${cfg.pick.capPerTopic} per topic per area${b.multi ? ` · events seen in 2+ areas get +${cfg.pick.crossAreaBoost} per extra area` : ''}</td></tr></table>
+      ${b.multi ? `<br><table><tr><th>Area</th><th>Companies</th><th>Fetched</th><th>Hard rules</th><th>Noise</th><th>Events</th><th>In brief</th><th>Analysis</th></tr>
+        ${b.perArea.map(a => `<tr><td><b>${esc(a.area)}</b></td><td>${esc(a.companies.join(', ') || 'all')}</td><td>${a.counts.fetched}</td><td>${a.counts.afterHard}</td><td>${a.counts.afterNoise}</td><td>${a.counts.events}</td><td>${a.picked}</td><td>${a.cached ? pill('reused (cached slice)', 'g') : 'fresh'}</td></tr>`).join('')}</table>
+        <p class="meta">Each area is fetched and filtered once, then cached for 2 hours, so any brief that includes it reuses the work. Events that appear in two areas are merged into one item.</p>` : ''}
+
+      <h2 class="sec">Materiality check</h2>
+      ${(() => { const m = b.materiality; if (!m) return '';
+        return `<div class="panel mat">
+          <div class="mat-head"><div><div class="mat-num">${m.cleared}<span>/${m.total}</span></div><div class="meta">items clear the bar</div></div>
+            <div><b>Today's brief: ${m.total} items, ${m.cleared} clear the materiality bar.</b><div class="meta" style="margin-top:4px">Material = could change a decision this week. Bar: importance score ≥ ${m.bar}. The brief always fills its slots with the best news available; this check shows which items are strong and which only filled a slot.</div></div></div>
+          <table style="margin-top:14px"><tr><th></th><th>Item</th><th>Area</th><th>Score</th></tr>
+          ${b.items.map(i => `<tr><td>${i.material ? '<span class="ok">✓</span>' : '<span class="no">✗</span>'}</td><td>${esc(i.headline)}</td><td>${esc((i.areas || []).join(', '))}</td><td><b>${i.score}</b>${bar(i.score)}</td></tr>`).join('')}</table>
+          ${m.closestMiss ? `<p style="margin:14px 0 0"><b>Closest miss:</b> ${esc(m.closestMiss.headline)} <span class="meta">(${esc(m.closestMiss.reason)})</span></p>` : '<p class="meta" style="margin:14px 0 0">Every item in today\'s brief clears the bar.</p>'}
+          <button type="button" class="tool" id="strictBtn" style="margin-top:16px">Preview strict brief</button>
+          <div id="strictOut"></div></div>`; })()}
 
       <h2 class="sec">2. Searches that ran</h2>
-      <table><tr><th>Source</th><th>Topic</th><th>Query / feed</th><th>Articles</th></tr>
-      ${(b.sourcesLog || []).map(s => `<tr><td>${esc(s.type)}</td><td>${esc(TOPIC[s.bucket] || s.bucket)}</td><td>${esc(s.query)} ${s.byLLM ? pill('written by LLM') : ''}</td><td>${s.ok ? s.count : pill('failed: ' + (s.error || ''), 'r')}</td></tr>`).join('')}</table>
+      <table><tr>${b.multi ? '<th>Area</th>' : ''}<th>Source</th><th>Topic</th><th>Query / feed</th><th>Articles</th></tr>
+      ${(b.sourcesLog || []).map(s => `<tr>${b.multi ? `<td>${esc(s.area)}</td>` : ''}<td>${esc(s.type)}</td><td>${esc(TOPIC[s.bucket] || s.bucket)}</td><td>${esc(s.query)} ${s.byLLM ? pill('written by LLM') : ''}</td><td>${s.ok ? s.count : pill('failed: ' + (s.error || ''), 'r')}</td></tr>`).join('')}</table>
 
       <h2 class="sec">3. Score breakdown (top events)</h2>
       <p class="meta">Score = ${Object.entries(cfg.weights).map(([k, w]) => `${w} × ${k}`).join(' + ')}. Single-source tier-2 items ×0.9; unrated (tier-3) outlets ×0.75–0.85; opinion pieces ×0.85.</p>
-      <div style="overflow:auto"><table><tr><th>Event</th><th>Topic</th><th>Score</th>${Object.keys(cfg.weights).map(k => `<th>${k}</th>`).join('')}<th>Trust (back end)</th><th>Result</th></tr>
+      <div style="overflow:auto"><table><tr><th>Event</th><th>Area</th><th>Topic</th><th>Score</th>${Object.keys(cfg.weights).map(k => `<th>${k}</th>`).join('')}<th>Trust (back end)</th><th>Result</th></tr>
       ${(b.topScored || []).map(e => {
         const picked = b.items.some(i => i.id === e.id);
-        return `<tr><td>${esc(e.title)}<div class="meta">${e.outlets} outlet(s)</div></td><td>${esc(TOPIC[e.bucket])}</td><td><b>${e.score}</b></td>
+        return `<tr><td>${esc(e.title)}<div class="meta">${e.outlets} outlet(s)</div></td><td>${esc((e.areas || []).join(', '))}${e.crossBoost ? `<div class="meta">+${e.crossBoost} seen in ${e.areas.length} areas</div>` : ''}</td><td>${esc(TOPIC[e.bucket])}</td><td><b>${e.score}</b></td>
         ${Object.keys(cfg.weights).map(k => `<td>${e.parts[k]}${bar(e.parts[k])}</td>`).join('')}
         <td>${pill(e.trust.label, e.trust.label === 'single-source' ? '' : 'g')}<div class="meta">tier ${e.trust.sourceTier} · ${e.trust.corroboration} source(s)${e.trust.primaryDocument ? ' · primary doc' : ''} · ${e.trust.factVsOpinion}</div></td>
-        <td>${picked ? pill('picked', 'g') : e.score < b.threshold ? pill('below threshold') : pill('topic cap / length')}</td></tr>`;
+        <td>${picked ? pill('picked', 'g') : pill(e.result || 'not picked')}</td></tr>`;
       }).join('')}</table></div>
 
       <h2 class="sec">4. Summary checks per picked item</h2>
-      <table><tr><th>Item</th><th>News type (template)</th><th>Number check</th><th>Previously → Now</th></tr>
-      ${b.items.map(i => `<tr><td>${esc(i.headline)}</td><td>${esc(i.news_type)}</td><td>${i.numberCheck.checked} number(s) checked${i.numberCheck.removed.length ? ' · removed unverified: ' + i.numberCheck.removed.map(esc).join(', ') : ' · all found in sources'}</td><td>${i.earlier.length ? `${i.earlier.length} earlier article(s) found` : 'not an ongoing story'}</td></tr>`).join('') || '<tr><td colspan="4" class="meta">Quiet day: no items picked.</td></tr>'}</table>
-      <p class="meta">Models used: queries → ${esc(b.models.queries)}; summaries → ${esc(b.models.summary)}; role lines → ${esc(b.models.role)}. ${(b.models.attempts || []).map(a => `${esc(a.model || '')} ${a.ok ? '✓' : '✗ ' + esc(a.error || '')}`).join(' · ')}</p>
+      <table><tr><th>Item</th><th>Written by</th><th>News type (template)</th><th>Number check</th><th>Previously → Now</th></tr>
+      ${b.items.map(i => `<tr><td>${esc(i.headline)}</td><td>${esc(i.model || '')}</td><td>${esc(i.news_type)}</td><td>${i.numberCheck.checked} number(s) checked${i.numberCheck.removed.length ? ' · removed unverified: ' + i.numberCheck.removed.map(esc).join(', ') : ' · all found in sources'}</td><td>${i.earlier.length ? `${i.earlier.length} earlier article(s) found` : 'not an ongoing story'}</td></tr>`).join('') || '<tr><td colspan="5" class="meta">Quiet day: no items picked.</td></tr>'}</table>
+      <p class="meta">Models used: queries → ${esc(b.models.queries)}; summaries → ${esc(b.models.summary)} (sent in batches of up to 4, each batch starting on a different model so no single per-minute limit is hit; summaries are shared across briefs for 2 hours); role lines → ${esc(b.models.role)}. ${(b.models.attempts || []).map(a => `${esc(a.model || '')} ${a.ok ? '✓' : '✗ ' + esc(a.error || '')}`).join(' · ')}</p>
       <h2 class="sec">5. Build steps</h2>
       <table>${b.steps.map(s => `<tr><td>${(s.at / 1000).toFixed(1)}s</td><td><b>${esc(s.name)}</b><div class="meta">${esc(s.detail || '')}</div></td></tr>`).join('')}</table>`;
   } else {
@@ -74,7 +95,8 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
     <table><tr><th>Setting</th><th>Value</th></tr>
       <tr><td>Importance weights</td><td>${Object.entries(cfg.weights).map(([k, w]) => pill(k + ' ' + w)).join(' ')}</td></tr>
       <tr><td>Freshness</td><td>News ≤ ${cfg.pick.freshnessHours}h · official releases ≤ ${cfg.pick.officialFreshnessHours}h</td></tr>
-      <tr><td>Thresholds</td><td>Normal ${cfg.pick.minScore} · strict ${cfg.pick.strictMinScore}</td></tr>
+      <tr><td>Thresholds</td><td>Floor ${cfg.pick.minScore} (never fills a slot below this) · materiality bar ${cfg.pick.materialScore}</td></tr>
+      <tr><td>Selection limits</td><td>Up to ${cfg.selectLimits.industries} industries × ${cfg.selectLimits.markets} markets (max 4 areas) · up to ${cfg.selectLimits.companies} companies · items: ${Object.entries(cfg.pick.itemsByAreas).map(([a, n]) => `${a} area${a > 1 ? 's' : ''} → ${n}`).join(', ')}</td></tr>
       <tr><td>Event grouping</td><td>Same event if headlines share ≥ ${cfg.pick.clusterOverlap * 100}% of key words (min 3)</td></tr>
       <tr><td>Noise rules</td><td>${cfg.noiseRules.map(r => `<div><b>${esc(r.label)}</b> <code class="meta">${esc(r.pattern).slice(0, 160)}</code></div>`).join('')}</td></tr>
       <tr><td>Source tiers</td><td>${[0, 1, 2].map(t => `<div><b>Tier ${t}${t === 0 ? ' (official)' : ''}:</b> ${cfg.sourceTiers[t].map(esc).join(', ')}</div>`).join('')}<div class="meta">Anything else is tier 3 (unrated): allowed but scored ×0.75 (×0.85 if two or more outlets). Known stock-tip and auto-generated sites are blocked.</div></td></tr>
@@ -86,6 +108,17 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
     <table><tr><th>When</th><th>Vote</th><th>Role</th><th>Topic</th><th>Item</th><th>Via</th></tr>
     ${cfg.feedback.recent.map(f => `<tr><td>${new Date(f.at).toLocaleString('en-IN')}</td><td>${f.vote === 'up' ? '👍' : '👎'}</td><td>${esc(f.role)}</td><td>${esc(TOPIC[f.topic] || f.topic)}</td><td>${esc(f.headline || '')}</td><td>${esc(f.via)}</td></tr>`).join('') || '<tr><td colspan="6" class="meta">No feedback yet.</td></tr>'}</table>`;
   document.getElementById('root').innerHTML = h;
+  const sb = document.getElementById('strictBtn');
+  if (sb) sb.onclick = () => {
+    const out = document.getElementById('strictOut');
+    if (out.innerHTML) { out.innerHTML = ''; sb.textContent = 'Preview strict brief'; return; }
+    sb.textContent = 'Hide preview';
+    const keep = b.items.filter(i => i.material), m = b.materiality;
+    out.innerHTML = `<div class="strict">${keep.length
+      ? `<div class="meta">Strict brief: only items that clear the bar (${keep.length} of ${b.items.length})</div><ol>${keep.map(i => `<li><b>${esc(i.headline)}</b><div class="meta">${esc(i.why_it_matters || '')}</div></li>`).join('')}</ol>`
+      : `<div class="quietday">Nothing material today.</div><div class="meta">No item cleared the bar of ${m.bar}. On a day like this, a strict brief says so instead of padding.</div>`}
+      ${!keep.length && m.closestMiss ? `<p style="margin:10px 0 0"><b>Closest miss:</b> ${esc(m.closestMiss.headline)} <span class="meta">(${esc(m.closestMiss.reason)})</span></p>` : ''}</div>`;
+  };
 })();
 </script>
 </body>

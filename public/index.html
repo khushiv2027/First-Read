@@ -20,13 +20,13 @@
     <p class="greet" id="greet">Good morning.</p>
     <h1 class="ask-title">What should we brief you on?</h1>
     <form id="form" class="fields" autocomplete="off">
-      <label class="field"><span>Your role</span><select id="role"></select></label>
-      <label class="field"><span>Industry</span><select id="industry"></select></label>
-      <label class="field"><span>Market</span><select id="market"></select></label>
-      <label class="field"><span>Company to track</span><select id="company"></select></label>
+      <label class="field role"><span>Your role</span><select id="role"></select></label>
+      <div class="field"><span>Industry <em>up to 2</em></span><div class="chips" id="industries" role="group" aria-label="Industries"></div></div>
+      <div class="field"><span>Market <em>up to 2</em></span><div class="chips" id="markets" role="group" aria-label="Markets"></div></div>
+      <div class="field wide-f"><span>Companies to track <em>optional, up to 3</em></span><div class="chips" id="companies" role="group" aria-label="Companies"></div></div>
       <div class="actions">
         <button class="primary" id="go" type="submit">Prepare my brief</button>
-        <label class="switch"><input type="checkbox" id="strict"><span class="knob"></span>Only what's material</label>
+        <span class="hint" id="hint"></span>
       </div>
     </form>
     <div id="status" class="status" hidden><div class="track"><i id="bar"></i></div><span id="stepText">Starting</span></div>
