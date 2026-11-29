@@ -21,6 +21,7 @@ export default async function handler(req, res) {
   let input;
   try { input = validate(typeof req.body === 'string' ? JSON.parse(req.body) : req.body); }
   catch (e) { return res.status(400).json({ error: e.message }); }
+  if (req.query.nocache === '1') input.nocache = true;
 
   // Usage limit: per visitor and global, per day.
   const ip = String(req.headers['x-forwarded-for'] || 'local').split(',')[0].trim();
@@ -37,7 +38,7 @@ export default async function handler(req, res) {
   const compact = !!req.query.compact; // short test output: overview, items, models
   const emit = obj => {
     if (compact && obj.type !== 'done' && obj.type !== 'error') return;
-    if (compact && obj.type === 'done') { const b = obj.brief; obj = { counts: b.counts, quiet: b.quiet, models: b.models, overview: b.overview, items: b.items.map(i => ({ bucket: i.bucket, score: i.score, headline: i.headline, why: i.why_it_matters, what: i.what_happened, watch: i.what_to_watch, prev: i.previously, numbers: i.numberCheck.removed })), miss: b.closestMiss?.headline || b.closestMiss?.title, sources: b.sourcesLog.filter(s => !s.ok).map(s => s.query + ': ' + s.error) }; }
+    if (compact && obj.type === 'done') { const b = obj.brief; obj = { counts: b.counts, quiet: b.quiet, models: b.models, drops: b.drops, overview: b.overview, items: b.items.map(i => ({ bucket: i.bucket, score: i.score, headline: i.headline, why: i.why_it_matters, what: i.what_happened, watch: i.what_to_watch, prev: i.previously, numbers: i.numberCheck.removed })), miss: b.closestMiss?.headline || b.closestMiss?.title, sources: b.sourcesLog.filter(s => !s.ok).map(s => s.query + ': ' + s.error) }; }
     try { res.write(JSON.stringify(obj) + '\n'); } catch { /* client gone */ }
   };
 
