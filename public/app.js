@@ -114,7 +114,9 @@ function itemHtml(it, b, minor) {
   const outlets = new Set(it.sources.map(s => s.source)).size;
   const basis = it.trust.primaryDocument ? 'official source' : outlets > 1 ? `${outlets} outlets` : `reported by ${esc(it.sources[0]?.source)}`;
   const links = it.sources.slice(0, 4).map(s => `<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.source)}</a>`).join(', ');
-  const tags = [...(b.multi ? [it.areas[0]] : []), ...(it.companies || [])];
+  // Company and competitor news is tracked globally, so it is tagged by industry only; markets scope regulation, geopolitics and industry news.
+  const global = ['company', 'competitors'].includes(it.bucket);
+  const tags = [...(b.multi ? [global ? it.areas[0].split(' · ')[0] : it.areas[0]] : []), ...(it.companies || [])];
   return `<li class="item${minor ? ' minor' : ''}"><details>
     <summary>
       <span class="topic"><i style="background:${TOPIC_COLOR[it.bucket]}"></i>${esc(TOPIC[it.bucket] || it.bucket)}, ${basis}, ${ago(it.published)}${tags.map(t => `<b class="tag">${esc(t)}</b>`).join('')}</span>

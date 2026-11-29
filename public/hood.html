@@ -52,7 +52,7 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
         <tr><td>Final pick</td><td>${b.slots} slots for ${b.areas.length} area(s) (1 area → 5, 2 → 7, 3–4 → 8) · ${b.multi ? 'each area gets its best event first, then ' : ''}best score wins · floor ${b.threshold} · max ${cfg.pick.capPerTopic} per topic per area${b.multi ? ` · events that span 2 industries get +${cfg.pick.crossAreaBoost}; the same story in two markets is merged but not boosted` : ''}</td></tr></table>
       ${b.multi ? `<br><table><tr><th>Area</th><th>Companies</th><th>Fetched</th><th>Hard rules</th><th>Noise</th><th>Events</th><th>In brief</th><th>Analysis</th></tr>
         ${b.perArea.map(a => `<tr><td><b>${esc(a.area)}</b></td><td>${esc(a.companies.join(', ') || 'all')}</td><td>${a.counts.fetched}</td><td>${a.counts.afterHard}</td><td>${a.counts.afterNoise}</td><td>${a.counts.events}</td><td>${a.picked}</td><td>${a.cached ? pill('reused (cached slice)', 'g') : 'fresh'}</td></tr>`).join('')}</table>
-        <p class="meta">Each area is fetched and filtered once, then cached for 2 hours, so any brief that includes it reuses the work. Events that appear in two areas are merged into one item.</p>` : ''}
+        <p class="meta">Company and competitor news is tracked globally (your companies matter whichever market you pick), so it is tagged by industry only; markets scope regulation, geopolitics and industry news. Each area is fetched and filtered once, then cached for 2 hours, so any brief that includes it reuses the work. Events that appear in two areas are merged into one item.</p>` : ''}
 
       <h2 class="sec">Materiality check</h2>
       ${(() => { const m = b.materiality; if (!m) return '';
