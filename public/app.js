@@ -62,12 +62,14 @@ async function init() {
   $('#greet').textContent = h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.';
   cfg = await fetch('/api/config').then(r => r.json());
   $('#role').innerHTML = cfg.roles.map(r => opt(r)).join('');
-  const saved = JSON.parse(localStorage.getItem('fr-form2') || '{}');
-  if (saved.role) $('#role').value = saved.role;
+  // First visit: a pre-filled multi-area example (about 900 articles in the funnel). Returning visitors get their last choice.
+  const DEFAULT = { role: 'CEO', industries: ['AI', 'Fintech/Banking'], markets: ['India', 'US'], companies: ['Infosys', 'HDFC Bank'] };
+  const saved = JSON.parse(localStorage.getItem('fr-form2') || 'null') || DEFAULT;
+  $('#role').value = cfg.roles.includes(saved.role) ? saved.role : DEFAULT.role;
   sel.industries = (saved.industries || []).filter(i => cfg.industries[i]).slice(0, 2);
   sel.markets = (saved.markets || []).filter(m => cfg.markets.includes(m)).slice(0, 2);
-  if (!sel.industries.length) sel.industries = [Object.keys(cfg.industries)[0]];
-  if (!sel.markets.length) sel.markets = [cfg.markets[0]];
+  if (!sel.industries.length) sel.industries = [...DEFAULT.industries];
+  if (!sel.markets.length) sel.markets = [...DEFAULT.markets];
   sel.companies = (saved.companies || []).slice(0, 3);
   drawForm();
 
