@@ -49,7 +49,7 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
       ${(b.sourcesLog || []).map(s => `<tr><td>${esc(s.type)}</td><td>${esc(TOPIC[s.bucket] || s.bucket)}</td><td>${esc(s.query)} ${s.byLLM ? pill('written by LLM') : ''}</td><td>${s.ok ? s.count : pill('failed: ' + (s.error || ''), 'r')}</td></tr>`).join('')}</table>
 
       <h2 class="sec">3. Score breakdown (top events)</h2>
-      <p class="meta">Score = ${Object.entries(cfg.weights).map(([k, w]) => `${w} × ${k}`).join(' + ')}. Single-source tier-2 items ×0.9; opinion pieces ×0.85.</p>
+      <p class="meta">Score = ${Object.entries(cfg.weights).map(([k, w]) => `${w} × ${k}`).join(' + ')}. Single-source tier-2 items ×0.9; unrated (tier-3) outlets ×0.75–0.85; opinion pieces ×0.85.</p>
       <div style="overflow:auto"><table><tr><th>Event</th><th>Topic</th><th>Score</th>${Object.keys(cfg.weights).map(k => `<th>${k}</th>`).join('')}<th>Trust (back end)</th><th>Result</th></tr>
       ${(b.topScored || []).map(e => {
         const picked = b.items.some(i => i.id === e.id);
@@ -77,7 +77,7 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
       <tr><td>Thresholds</td><td>Normal ${cfg.pick.minScore} · strict ${cfg.pick.strictMinScore}</td></tr>
       <tr><td>Event grouping</td><td>Same event if headlines share ≥ ${cfg.pick.clusterOverlap * 100}% of key words (min 3)</td></tr>
       <tr><td>Noise rules</td><td>${cfg.noiseRules.map(r => `<div><b>${esc(r.label)}</b> <code class="meta">${esc(r.pattern).slice(0, 160)}</code></div>`).join('')}</td></tr>
-      <tr><td>Source tiers</td><td>${[0, 1, 2].map(t => `<div><b>Tier ${t}${t === 0 ? ' (official)' : ''}:</b> ${cfg.sourceTiers[t].map(esc).join(', ')}</div>`).join('')}<div class="meta">Anything else is tier 3 and dropped.</div></td></tr>
+      <tr><td>Source tiers</td><td>${[0, 1, 2].map(t => `<div><b>Tier ${t}${t === 0 ? ' (official)' : ''}:</b> ${cfg.sourceTiers[t].map(esc).join(', ')}</div>`).join('')}<div class="meta">Anything else is tier 3 (unrated): allowed but scored ×0.75 (×0.85 if two or more outlets). Known stock-tip and auto-generated sites are blocked.</div></td></tr>
       <tr><td>Official feeds (India)</td><td>${cfg.officialFeeds.India.map(f => `<div>${esc(f.name)}: <span class="meta">${esc(f.url)}</span></div>`).join('')}</td></tr>
       <tr><td>Usage limits</td><td>${cfg.limits.perIpPerDay} briefs per visitor per day · ${cfg.limits.globalPerDay} total per day · analysis cached ${cfg.limits.cacheSeconds / 3600}h</td></tr>
     </table>
