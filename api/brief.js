@@ -8,13 +8,15 @@ import * as store from '../lib/store.js';
 const baseUrlOf = req => `${req.headers['x-forwarded-proto'] || 'https'}://${req.headers['x-forwarded-host'] || req.headers.host}`;
 
 export default async function handler(req, res) {
-  if (req.method === 'GET') {
+  // GET with ?role=...&industry=...&market=... runs a test brief (no email), so the pipeline can be checked from a link.
+  if (req.method === 'GET' && req.query.role) req.body = { role: req.query.role, industry: req.query.industry, market: req.query.market, company: req.query.company, strict: req.query.strict === '1' };
+  else if (req.method === 'GET') {
     const id = String(req.query.id || '').replace(/[^a-f0-9]/g, '');
     const brief = id && await store.get(`brief:${id}`);
     if (!brief) return res.status(404).json({ error: 'Brief not found or expired.' });
     return res.status(200).json(brief);
   }
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
+  if (req.method !== 'POST' && !req.query.role) return res.status(405).json({ error: 'Use POST' });
 
   let input;
   try { input = validate(typeof req.body === 'string' ? JSON.parse(req.body) : req.body); }
