@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Under the hood · First Read</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+<header class="top"><div class="wrap"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i><i></i></span>first read</a><nav class="nav"><a href="/">Brief</a><a href="/hood.html" class="on">Under the hood</a></nav></div></header>
 <div class="wrap">
-  <header class="mast"><div class="row"><div><a class="logo" href="/">First Read</a><div class="tag">Under the hood: how a brief is made</div></div><a class="navlink" href="/">← Back to the brief</a></div></header>
+  <h1>Under the hood</h1><p class="sub">How this brief was made: every search, filter, score and prompt, read live from the server.</p>
   <div id="root"><p class="meta">Loading…</p></div>
   <footer>Everything on this page is read live from the server: the same settings and prompts the brief uses.</footer>
 </div>
@@ -16,7 +18,7 @@
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TOPIC = { company: 'Your company', competitors: 'Competitors', regulation: 'Regulation', geopolitics: 'Geopolitics', industry: 'Industry' };
 const pill = (t, cls = '') => `<span class="pill ${cls}">${esc(t)}</span>`;
-const bar = v => `<div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div>`;
+const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></i></div>`;
 
 (async () => {
   const id = new URLSearchParams(location.search).get('id');
@@ -26,7 +28,7 @@ const bar = v => `<div class="bar"><i style="width:${Math.round(v * 100)}%"></i>
   if (!b) { const s = sessionStorage.getItem('fr-last'); if (s) { const x = JSON.parse(s); if (!id || x.id === id) b = x; } }
   let h = '';
 
-  h += `<div class="card"><b>System status:</b> ${pill('LLM (Groq): ' + (cfg.status.groq ? 'connected' : 'not set'), cfg.status.groq ? 'g' : 'r')} ${pill('LLM (Gemini): ' + (cfg.status.gemini ? 'connected' : 'optional, not set'), cfg.status.gemini ? 'g' : '')} ${pill('Email (Gmail SMTP): ' + (cfg.status.email ? 'connected' : 'not set'), cfg.status.email ? 'g' : 'r')} ${pill('Cache/limits (Upstash Redis): ' + (cfg.status.redis ? 'connected' : 'in-memory fallback'), cfg.status.redis ? 'g' : '')}
+  h += `<div class="panel"><b>System status:</b> ${pill('LLM (Groq): ' + (cfg.status.groq ? 'connected' : 'not set'), cfg.status.groq ? 'g' : 'r')} ${pill('LLM (Gemini): ' + (cfg.status.gemini ? 'connected' : 'optional, not set'), cfg.status.gemini ? 'g' : '')} ${pill('Email (Gmail SMTP): ' + (cfg.status.email ? 'connected' : 'not set'), cfg.status.email ? 'g' : 'r')} ${pill('Cache/limits (Upstash Redis): ' + (cfg.status.redis ? 'connected' : 'in-memory fallback'), cfg.status.redis ? 'g' : '')}
     <div class="meta" style="margin-top:6px">Model chain (first that answers wins): ${cfg.models.map(esc).join(' → ')}</div></div>`;
 
   if (b) {
