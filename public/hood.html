@@ -8,11 +8,11 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i><i></i></span>first read</a><nav class="nav"><a href="/">Brief</a><a href="/hood.html" class="on">Under the hood</a></nav></div></header>
-<div class="wrap">
-  <h1>Under the hood</h1><p class="sub">How this brief was made: every search, filter, score and prompt, read live from the server.</p>
+<header class="top"><div class="col wide top-in"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i><i></i></span>first read</a><nav class="nav"><a href="/">Back to the brief</a></nav></div></header>
+<div class="col wide">
+  <h1 class="page">Under the hood</h1><p class="lede">How this brief was made: every search, filter, score and prompt, read live from the server.</p>
   <div id="root"><p class="meta">Loading…</p></div>
-  <footer>Everything on this page is read live from the server: the same settings and prompts the brief uses.</footer>
+  <footer class="col wide">Everything on this page is read live from the server: the same settings and prompts the brief uses.</footer>
 </div>
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,13 +36,9 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
     const dropRows = (o) => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${pill(k + ': ' + v)}`).join(' ') || '<span class="meta">none</span>';
     h += `<h2 class="sec">1. The funnel for this brief</h2>
       <p class="meta">${esc(b.input.role)} · ${esc(b.input.industry)} · ${esc(b.input.market)}${b.input.company ? ' · ' + esc(b.input.company) : ''}${b.strict ? ' · strict mode' : ''} · ${esc(b.dateLabel)}${b.cached ? ' · reused cached analysis (only role lines rewritten)' : ''}</p>
-      <div class="funnel">
-        <div class="f"><div class="n">${c.fetched}</div><div class="l">fetched</div></div>
-        <div class="f"><div class="n">${c.afterHard}</div><div class="l">hard rules</div></div>
-        <div class="f"><div class="n">${c.afterNoise}</div><div class="l">noise removed</div></div>
-        <div class="f"><div class="n">${c.events}</div><div class="l">events</div></div>
-        <div class="f"><div class="n">${b.items.length}</div><div class="l">picked</div></div>
-      </div>
+      ${(() => { const st = [['Articles fetched', c.fetched], ['Passed hard rules', c.afterHard], ['After noise removal', c.afterNoise], ['Distinct events', c.events], ['In the brief', b.items.length]];
+        const w = n => Math.max(6, Math.round(100 * Math.sqrt(n / Math.max(1, c.fetched))));
+        return `<div class="funnel">${st.map(([l, n], i) => `<div class="frow${i === st.length - 1 ? ' last' : ''}"><span class="l">${l}</span><div class="ftrack"><div class="fbar" style="width:${w(n)}%"><b>${n}</b></div></div></div>`).join('')}</div><br>`; })()}
       <table><tr><th>Stage</th><th>Dropped, by reason</th></tr>
         <tr><td>Hard rules</td><td>${dropRows(b.drops.hard)}</td></tr>
         <tr><td>Noise removal</td><td>${dropRows(b.drops.noise)}</td></tr>

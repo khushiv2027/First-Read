@@ -3,45 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>First Read: the news that matters to your role</title>
-<meta name="description" content="First Read scans hundreds of daily articles and gives executives the few that matter to their role, in a 4-minute brief.">
+<title>First Read: what matters to your role today</title>
+<meta name="description" content="First Read reads hundreds of articles each day and tells executives the few that matter to their role.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="top"><div class="wrap">
+<header class="top"><div class="col top-in">
   <a class="brand" href="/"><span class="mark"><i></i><i></i><i></i><i></i></span>first read</a>
-  <nav class="nav"><a href="/" class="on">Brief</a><a id="hoodLink" href="/hood.html">Under the hood</a></nav>
+  <nav class="nav"><a id="hoodLink" href="/hood.html">Under the hood</a></nav>
 </div></header>
 
-<main class="wrap">
-  <h1>Today's brief</h1>
-  <p class="sub">Hundreds of articles in. The few that matter to your role out, in about 4 minutes.</p>
-  <div class="chips" id="indChips"></div>
+<main class="col">
+  <section class="ask">
+    <p class="greet" id="greet">Good morning.</p>
+    <form id="form" class="sentence" autocomplete="off">
+      <span>Brief me as a</span>
+      <label class="pick"><span class="sr">Role</span><select id="role"></select></label>
+      <span>on</span>
+      <label class="pick"><span class="sr">Industry</span><select id="industry"></select></label>
+      <span>in</span>
+      <label class="pick"><span class="sr">Market</span><select id="market"></select></label><span class="comma">,</span>
+      <span>tracking</span>
+      <label class="pick"><span class="sr">Company</span><select id="company"></select></label><span class="comma">.</span>
+      <div class="actions">
+        <button class="primary" id="go" type="submit">Prepare my brief</button>
+        <label class="switch"><input type="checkbox" id="strict"><span class="knob"></span>Only what's material</label>
+      </div>
+    </form>
+    <div id="status" class="status" hidden><div class="track"><i id="bar"></i></div><span id="stepText">Starting</span></div>
+    <p id="err" class="err" hidden></p>
+  </section>
 
-  <div class="layout">
-    <aside>
-      <form id="form" autocomplete="on">
-        <div class="fhead"><h2>Filters</h2><button type="button" class="reset" id="reset">↺ Reset all</button></div>
-        <select id="industry" hidden></select>
-        <div class="field"><label for="role"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Your role</label><select id="role"></select></div>
-        <div class="field"><label for="market"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Market</label><select id="market"></select><div class="hint" id="marketHint"></div></div>
-        <div class="field"><label for="company"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 21V5l8-2v18M12 8h8v13M8 9v.01M8 13v.01M8 17v.01M16 12v.01M16 16v.01"/></svg>Company <span class="meta">(optional)</span></label><select id="company"></select><div class="hint" id="compHint"></div></div>
-        <div class="field"><label for="email"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email it to <span class="meta">(optional)</span></label><input id="email" type="email" placeholder="you@company.com"><div class="hint">Sent instantly from "First Read", top item in the subject.</div></div>
-        <label class="toggle"><input type="checkbox" id="strict"><span>Strict mode: only clearly material news. Quiet days say "nothing material".</span></label>
-        <button class="primary" id="go" type="submit">Generate brief</button>
-      </form>
-    </aside>
-
-    <section>
-      <div class="bar"><span id="barText">Pick a role, market and company, then generate.</span><a class="ghost" id="hoodBtn" href="/hood.html">See how it's made</a></div>
-      <div id="progress" class="panel" hidden><ul class="steps" id="steps"></ul></div>
-      <div id="out"><div class="panel empty"><b>Your brief will appear here</b>Choose your role and market on the left, then generate. It takes about 20 seconds.</div></div>
-    </section>
-  </div>
+  <article id="brief" hidden></article>
 </main>
-<footer>First Read prototype · Summaries are AI-generated from the linked publishers' headlines and snippets. Check the original before acting.</footer>
+<footer class="col">Summaries are written by an AI model from the publishers' headlines and snippets. Open the source before acting on anything.</footer>
 <script src="/app.js"></script>
 </body>
 </html>
