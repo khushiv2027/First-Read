@@ -1,0 +1,56 @@
+// POST /api/brief  -> streams progress steps (NDJSON), then the finished brief; emails it if an address is given.
+// GET  /api/brief?id=... -> a stored brief (for the Under the hood page and shared links).
+import { validate, buildBrief } from '../lib/pipeline.js';
+import { sendBrief, emailConfigured } from '../lib/email.js';
+import { LIMITS } from '../lib/config.js';
+import * as store from '../lib/store.js';
+
+const baseUrlOf = req => `${req.headers['x-forwarded-proto'] || 'https'}://${req.headers['x-forwarded-host'] || req.headers.host}`;
+
+export default async function handler(req, res) {
+  if (req.method === 'GET') {
+    const id = String(req.query.id || '').replace(/[^a-f0-9]/g, '');
+    const brief = id && await store.get(`brief:${id}`);
+    if (!brief) return res.status(404).json({ error: 'Brief not found or expired.' });
+    return res.status(200).json(brief);
+  }
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
+
+  let input;
+  try { input = validate(typeof req.body === 'string' ? JSON.parse(req.body) : req.body); }
+  catch (e) { return res.status(400).json({ error: e.message }); }
+
+  // Usage limit: per visitor and global, per day.
+  const ip = String(req.headers['x-forwarded-for'] || 'local').split(',')[0].trim();
+  const day = store.today();
+  const [mine, all] = await Promise.all([store.incr(`limit:${day}:${ip}`, 86400), store.incr(`limit:${day}:all`, 86400)]);
+  if (mine > LIMITS.perIpPerDay || all > LIMITS.globalPerDay) {
+    return res.status(429).json({ error: `Daily usage limit reached (${LIMITS.perIpPerDay} briefs per visitor). Please try again tomorrow.` });
+  }
+
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  const emit = obj => { try { res.write(JSON.stringify(obj) + '\n'); } catch { /* client gone */ } };
+
+  try {
+    const brief = await buildBrief(input, emit);
+    if (input.email) {
+      emit({ type: 'step', name: 'Emailing your brief', detail: input.email });
+      try {
+        if (!emailConfigured()) throw new Error('Email sending is not configured on the server yet.');
+        const { subject } = await sendBrief(input.email, brief, baseUrlOf(req));
+        brief.email = { sent: true, to: input.email, subject };
+      } catch (e) {
+        brief.email = { sent: false, to: input.email, error: e.message };
+      }
+      await store.set(`brief:${brief.id}`, brief, 7 * 86400);
+    }
+    emit({ type: 'done', brief });
+  } catch (e) {
+    console.error(e);
+    emit({ type: 'error', message: e.status ? e.message : 'Something went wrong while building the brief. Please try again.' });
+  }
+  res.end();
+}

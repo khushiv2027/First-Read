@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Under the hood · First Read</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="mast"><div class="row"><div><a class="logo" href="/">First Read</a><div class="tag">Under the hood: how a brief is made</div></div><a class="navlink" href="/">← Back to the brief</a></div></header>
+  <div id="root"><p class="meta">Loading…</p></div>
+  <footer>Everything on this page is read live from the server: the same settings and prompts the brief uses.</footer>
+</div>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TOPIC = { company: 'Your company', competitors: 'Competitors', regulation: 'Regulation', geopolitics: 'Geopolitics', industry: 'Industry' };
+const pill = (t, cls = '') => `<span class="pill ${cls}">${esc(t)}</span>`;
+const bar = v => `<div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div>`;
+
+(async () => {
+  const id = new URLSearchParams(location.search).get('id');
+  const cfg = await fetch('/api/config').then(r => r.json());
+  let b = null;
+  if (id) b = await fetch('/api/brief?id=' + id).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!b) { const s = sessionStorage.getItem('fr-last'); if (s) { const x = JSON.parse(s); if (!id || x.id === id) b = x; } }
+  let h = '';
+
+  h += `<div class="card"><b>System status:</b> ${pill('LLM (Groq): ' + (cfg.status.groq ? 'connected' : 'not set'), cfg.status.groq ? 'g' : 'r')} ${pill('Email (Gmail SMTP): ' + (cfg.status.email ? 'connected' : 'not set'), cfg.status.email ? 'g' : 'r')} ${pill('Cache/limits (Upstash Redis): ' + (cfg.status.redis ? 'connected' : 'in-memory fallback'), cfg.status.redis ? 'g' : '')}
+    <div class="meta" style="margin-top:6px">Model chain (first that answers wins): ${cfg.models.map(esc).join(' → ')}</div></div>`;
+
+  if (b) {
+    const c = b.counts;
+    const dropRows = (o) => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${pill(k + ': ' + v)}`).join(' ') || '<span class="meta">none</span>';
+    h += `<h2 class="sec">1. The funnel for this brief</h2>
+      <p class="meta">${esc(b.input.role)} · ${esc(b.input.industry)} · ${esc(b.input.market)}${b.input.company ? ' · ' + esc(b.input.company) : ''}${b.strict ? ' · strict mode' : ''} · ${esc(b.dateLabel)}${b.cached ? ' · reused cached analysis (only role lines rewritten)' : ''}</p>
+      <div class="funnel">
+        <div class="f"><div class="n">${c.fetched}</div><div class="l">fetched</div></div>
+        <div class="f"><div class="n">${c.afterHard}</div><div class="l">hard rules</div></div>
+        <div class="f"><div class="n">${c.afterNoise}</div><div class="l">noise removed</div></div>
+        <div class="f"><div class="n">${c.events}</div><div class="l">events</div></div>
+        <div class="f"><div class="n">${b.items.length}</div><div class="l">picked</div></div>
+      </div>
+      <table><tr><th>Stage</th><th>Dropped, by reason</th></tr>
+        <tr><td>Hard rules</td><td>${dropRows(b.drops.hard)}</td></tr>
+        <tr><td>Noise removal</td><td>${dropRows(b.drops.noise)}</td></tr>
+        <tr><td>Final pick</td><td>Threshold ${b.threshold} · max ${cfg.pick.maxItems} items · max ${cfg.pick.capPerTopic} per topic</td></tr></table>
+
+      <h2 class="sec">2. Searches that ran</h2>
+      <table><tr><th>Source</th><th>Topic</th><th>Query / feed</th><th>Articles</th></tr>
+      ${(b.sourcesLog || []).map(s => `<tr><td>${esc(s.type)}</td><td>${esc(TOPIC[s.bucket] || s.bucket)}</td><td>${esc(s.query)} ${s.byLLM ? pill('written by LLM') : ''}</td><td>${s.ok ? s.count : pill('failed: ' + (s.error || ''), 'r')}</td></tr>`).join('')}</table>
+
+      <h2 class="sec">3. Score breakdown (top events)</h2>
+      <p class="meta">Score = ${Object.entries(cfg.weights).map(([k, w]) => `${w} × ${k}`).join(' + ')}. Single-source tier-2 items ×0.9; opinion pieces ×0.85.</p>
+      <div style="overflow:auto"><table><tr><th>Event</th><th>Topic</th><th>Score</th>${Object.keys(cfg.weights).map(k => `<th>${k}</th>`).join('')}<th>Trust (back end)</th><th>Result</th></tr>
+      ${(b.topScored || []).map(e => {
+        const picked = b.items.some(i => i.id === e.id);
+        return `<tr><td>${esc(e.title)}<div class="meta">${e.outlets} outlet(s)</div></td><td>${esc(TOPIC[e.bucket])}</td><td><b>${e.score}</b></td>
+        ${Object.keys(cfg.weights).map(k => `<td>${e.parts[k]}${bar(e.parts[k])}</td>`).join('')}
+        <td>${pill(e.trust.label, e.trust.label === 'single-source' ? '' : 'g')}<div class="meta">tier ${e.trust.sourceTier} · ${e.trust.corroboration} source(s)${e.trust.primaryDocument ? ' · primary doc' : ''} · ${e.trust.factVsOpinion}</div></td>
+        <td>${picked ? pill('picked', 'g') : e.score < b.threshold ? pill('below threshold') : pill('topic cap / length')}</td></tr>`;
+      }).join('')}</table></div>
+
+      <h2 class="sec">4. Summary checks per picked item</h2>
+      <table><tr><th>Item</th><th>News type (template)</th><th>Number check</th><th>Previously → Now</th></tr>
+      ${b.items.map(i => `<tr><td>${esc(i.headline)}</td><td>${esc(i.news_type)}</td><td>${i.numberCheck.checked} number(s) checked${i.numberCheck.removed.length ? ' · removed unverified: ' + i.numberCheck.removed.map(esc).join(', ') : ' · all found in sources'}</td><td>${i.earlier.length ? `${i.earlier.length} earlier article(s) found` : 'not an ongoing story'}</td></tr>`).join('') || '<tr><td colspan="4" class="meta">Quiet day: no items picked.</td></tr>'}</table>
+      <p class="meta">Models used: queries → ${esc(b.models.queries)}; summaries → ${esc(b.models.summary)}; role lines → ${esc(b.models.role)}. ${(b.models.attempts || []).map(a => `${esc(a.model || '')} ${a.ok ? '✓' : '✗ ' + esc(a.error || '')}`).join(' · ')}</p>
+      <h2 class="sec">5. Build steps</h2>
+      <table>${b.steps.map(s => `<tr><td>${(s.at / 1000).toFixed(1)}s</td><td><b>${esc(s.name)}</b><div class="meta">${esc(s.detail || '')}</div></td></tr>`).join('')}</table>`;
+  } else {
+    h += `<div class="notice">Generate a brief first to see its live funnel and score breakdown. The settings below apply to every brief.</div>`;
+  }
+
+  h += `<h2 class="sec">Prompts</h2>${Object.entries(cfg.prompts).map(([k, p]) => `<p><b>${esc(k)}</b></p><pre>${esc(p)}</pre>`).join('')}
+    <h2 class="sec">Rules and weights</h2>
+    <table><tr><th>Setting</th><th>Value</th></tr>
+      <tr><td>Importance weights</td><td>${Object.entries(cfg.weights).map(([k, w]) => pill(k + ' ' + w)).join(' ')}</td></tr>
+      <tr><td>Freshness</td><td>News ≤ ${cfg.pick.freshnessHours}h · official releases ≤ ${cfg.pick.officialFreshnessHours}h</td></tr>
+      <tr><td>Thresholds</td><td>Normal ${cfg.pick.minScore} · strict ${cfg.pick.strictMinScore}</td></tr>
+      <tr><td>Event grouping</td><td>Same event if headlines share ≥ ${cfg.pick.clusterOverlap * 100}% of key words (min 3)</td></tr>
+      <tr><td>Noise rules</td><td>${cfg.noiseRules.map(r => `<div><b>${esc(r.label)}</b> <code class="meta">${esc(r.pattern).slice(0, 160)}</code></div>`).join('')}</td></tr>
+      <tr><td>Source tiers</td><td>${[0, 1, 2].map(t => `<div><b>Tier ${t}${t === 0 ? ' (official)' : ''}:</b> ${cfg.sourceTiers[t].map(esc).join(', ')}</div>`).join('')}<div class="meta">Anything else is tier 3 and dropped.</div></td></tr>
+      <tr><td>Official feeds (India)</td><td>${cfg.officialFeeds.India.map(f => `<div>${esc(f.name)}: <span class="meta">${esc(f.url)}</span></div>`).join('')}</td></tr>
+      <tr><td>Usage limits</td><td>${cfg.limits.perIpPerDay} briefs per visitor per day · ${cfg.limits.globalPerDay} total per day · analysis cached ${cfg.limits.cacheSeconds / 3600}h</td></tr>
+    </table>
+    <h2 class="sec">Reader feedback (live)</h2>
+    <p>${pill('👍 ' + cfg.feedback.up, 'g')} ${pill('👎 ' + cfg.feedback.down, 'r')}</p>
+    <table><tr><th>When</th><th>Vote</th><th>Role</th><th>Topic</th><th>Item</th><th>Via</th></tr>
+    ${cfg.feedback.recent.map(f => `<tr><td>${new Date(f.at).toLocaleString('en-IN')}</td><td>${f.vote === 'up' ? '👍' : '👎'}</td><td>${esc(f.role)}</td><td>${esc(TOPIC[f.topic] || f.topic)}</td><td>${esc(f.headline || '')}</td><td>${esc(f.via)}</td></tr>`).join('') || '<tr><td colspan="6" class="meta">No feedback yet.</td></tr>'}</table>`;
+  document.getElementById('root').innerHTML = h;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Read: the news that matters to your role</title>
+<meta name="description" content="First Read scans 1000+ daily articles and gives executives the few that matter to their role, in a 4-minute brief.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <div class="row">
+      <div>
+        <a class="logo" href="/">First Read</a>
+        <div class="tag">Hundreds of articles in. The few that matter to your role out, in about 4 minutes.</div>
+      </div>
+      <a class="navlink" id="hoodLink" href="/hood.html">Under the hood →</a>
+    </div>
+  </header>
+
+  <form id="form" class="card" autocomplete="on">
+    <div class="grid">
+      <div><label for="role">Your role</label><select id="role" required></select></div>
+      <div><label for="industry">Industry</label><select id="industry" required></select></div>
+      <div><label for="market">Market</label><select id="market" required></select>
+        <div class="hint" id="marketHint"></div></div>
+      <div><label for="company">Company (optional)</label><select id="company"></select>
+        <div class="hint" id="compHint">Pick one to track it and its competitors.</div></div>
+      <div class="two"><label for="email">Email the brief to (optional)</label><input id="email" type="email" placeholder="you@company.com">
+        <div class="hint">Sent instantly from "First Read". Top item goes in the subject line.</div></div>
+      <div class="full actions">
+        <label class="toggle"><input type="checkbox" id="strict"> Strict mode: show only clearly material news (quiet days say "nothing material")</label>
+        <button class="primary" id="go" type="submit">Generate brief</button>
+      </div>
+    </div>
+  </form>
+
+  <section id="progress" class="card" hidden>
+    <ul class="steps" id="steps"></ul>
+  </section>
+
+  <section id="out"></section>
+
+  <footer>First Read prototype · Summaries are AI-generated from linked publishers' headlines and snippets. Check the original before acting.</footer>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
