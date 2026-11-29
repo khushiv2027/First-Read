@@ -70,7 +70,7 @@ button.primary:disabled{opacity:.5;cursor:wait}
 .card h3{font-family:var(--serif);font-size:23px;line-height:1.25;margin:0 0 6px;letter-spacing:-.2px}
 .card .src{color:var(--ink2);font-size:15px;margin-bottom:14px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:20px;padding:3px 12px;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.tag{text-transform:capitalize;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:20px;padding:3px 12px;font-size:13.5px;font-weight:600;color:var(--ink2)}
 .tag.t-company{color:var(--green);border-color:var(--green)}
 .tag.t-competitors{color:var(--orange);border-color:var(--orange)}
 .tag.t-regulation{color:var(--cyan);border-color:var(--cyan);background:rgba(34,195,230,.08)}

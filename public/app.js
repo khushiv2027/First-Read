@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TOPIC = { company: 'Your company', competitors: 'Competitors', regulation: 'Regulation', geopolitics: 'Geopolitics', industry: 'Industry' };
-const MARKET_HINT = { India: 'Official RBI / SEBI / PIB feeds + news coverage', US: 'News coverage incl. SEC, Fed, Commerce', EU: 'News coverage incl. EU AI Act, Chips Act, ECB' };
+const MARKET_HINT = { India: 'Official RBI and SEBI feeds + news coverage', US: 'News coverage incl. SEC, Fed, Commerce', EU: 'News coverage incl. EU AI Act, Chips Act, ECB' };
 let cfg;
 
 const opt = (v, label = v) => `<option value="${esc(v)}">${esc(label)}</option>`;
@@ -20,8 +20,7 @@ async function init() {
   $('#role').innerHTML = cfg.roles.map(r => opt(r)).join('');
   $('#industry').innerHTML = Object.keys(cfg.industries).map(i => opt(i)).join('');
   const DOTS = { AI: 'var(--blue)', 'Fintech/Banking': 'var(--cyan)', Semiconductors: 'var(--purple)' };
-  $('#indChips').innerHTML = Object.keys(cfg.industries).map(i => `<button type="button" class="chip" data-ind="${esc(i)}"><span class="dot" style="background:${DOTS[i]}"></span>${esc(i)} <small>${Object.keys(cfg.industries[i].companies).length} companies</small></button>`).join('')
-    + `<button type="button" class="chip" disabled style="opacity:.5;cursor:default"><span class="dot" style="background:var(--red)"></span>Telecom <small>soon</small></button>`;
+  $('#indChips').innerHTML = Object.keys(cfg.industries).map(i => `<button type="button" class="chip" data-ind="${esc(i)}"><span class="dot" style="background:${DOTS[i]}"></span>${esc(i)} <small>${Object.keys(cfg.industries[i].companies).length} companies</small></button>`).join('');
   const syncChips = () => document.querySelectorAll('.chip[data-ind]').forEach(c => c.classList.toggle('on', c.dataset.ind === $('#industry').value));
   $('#indChips').onclick = e => { const c = e.target.closest('.chip[data-ind]'); if (!c) return; $('#industry').value = c.dataset.ind; fillCompanies(); companyHint(); syncChips(); };
   $('#reset').onclick = () => { localStorage.removeItem('fr-form'); sessionStorage.removeItem('fr-last'); location.reload(); };
