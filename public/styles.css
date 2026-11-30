@@ -31,6 +31,9 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 button.primary{white-space:nowrap;background:var(--ink);color:#0b0b0c;border:0;border-radius:999px;padding:13px 26px;font:600 15.5px var(--sans);cursor:pointer}
 button.primary:hover{background:#fff}
 button.primary:disabled{opacity:.55;cursor:wait}
+button.primary.ready,button.primary.ready:hover{background:var(--co);color:#0b0b0c;display:inline-flex;align-items:center;gap:6px}
+button.primary .tick{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+[data-theme=light] button.primary.ready,[data-theme=light] button.primary.ready:hover{background:var(--co);color:#fff}
 .switch{display:inline-flex;align-items:center;gap:10px;font-size:14.5px;color:var(--ink2);cursor:pointer;user-select:none}
 .switch input{position:absolute;opacity:0}
 .knob{width:34px;height:20px;border-radius:20px;background:#2c2c31;position:relative;transition:background .2s}
@@ -203,7 +206,7 @@ html[data-theme=light]{color-scheme:light}
 /* Listen and Email use the same filled style as "Prepare my brief" */
 .tools .tool{background:var(--ink);color:#0b0b0c;border:0;font-weight:600;padding:8px 16px}
 .tools .tool:hover{background:#fff}
-.tools .tool.on,.tools #mailBtn.sent{background:var(--co);color:#0b0b0c}
+.tools .tool.on,.tools .tool.on:hover,#listenBtn.on,#listenBtn.on:hover,.tools #mailBtn.sent{background:var(--co);color:#0b0b0c}
 .tools .tool .eq i{background:#0b0b0c}
 [data-theme=light] .tools .tool{color:#fff}
 [data-theme=light] .tools .tool:hover{background:#000}

@@ -38,7 +38,14 @@ function boxLabel(g) {
   const two = v.map(x => SHORT[x] || x).join(', ');
   return two.length <= 18 ? two : `${SHORT[v[0]] || v[0]} +${v.length - 1}`;
 }
+// Prepare button: idle -> 'Preparing…' -> green 'Brief ready' (tick); back to idle as soon as the selection changes.
+function goState(mode) {
+  const g = $('#go'); if (!g) return;
+  g.classList.toggle('ready', mode === 'ready'); g.disabled = mode === 'busy';
+  g.innerHTML = mode === 'busy' ? 'Preparing…' : mode === 'ready' ? '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Brief ready' : 'Prepare my brief';
+}
 function drawForm() {
+  goState('idle');
   sel.companies = sel.companies.filter(c => companyOptions().includes(c));
   document.querySelectorAll('.dd').forEach(dd => {
     const g = dd.dataset.g, max = cfg.selectLimits[g], full = sel[g].length >= max, open = dd.classList.contains('open');
@@ -132,7 +139,7 @@ $('#form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const body = { role: $('#role').value, industries: sel.industries, markets: sel.markets, companies: sel.companies };
   localStorage.setItem('fr-form3', JSON.stringify(body));
-  closeAll(); $('#go').disabled = true; $('#err').hidden = true;
+  closeAll(); goState('busy'); $('#err').hidden = true;
   fetchedLine = ''; $('#status').hidden = false; $('#stepText').textContent = 'Starting…'; stopListening();
   stagesState('idle'); setStage('read'); window.frHero?.busy(true); document.body.classList.add('loading');
   try {
@@ -161,7 +168,7 @@ $('#form').addEventListener('submit', async ev => {
   } catch (e) {
     $('#err').textContent = e.message; $('#err').hidden = false;
   } finally {
-    $('#go').disabled = false; $('#status').hidden = true; window.frHero?.busy(false); document.body.classList.remove('loading');
+    if ($('#go').disabled) goState('idle'); $('#status').hidden = true; window.frHero?.busy(false); document.body.classList.remove('loading');
     stagesState(current ? 'complete' : 'idle'); // a brief on screen = all four stages done
   }
 });
@@ -258,6 +265,7 @@ function render(b) {
     sel.industries = [...b.input.industries]; sel.markets = [...b.input.markets]; sel.companies = [...b.input.companies];
     drawForm();
   }
+  goState('ready');
   const items = areaFilter ? b.items.filter(it => it.areas.includes(areaFilter)) : b.items;
   // The graphic's cards show this brief's own top stories (topic + headline); fewer than 3 -> the rest keep the default text.
   const tops = (b.quiet ? [] : b.items.filter(it => it.material !== false)).slice(0, 3).map(it => ({ topic: TOPIC[it.bucket] || 'Story', line: it.headline }));
