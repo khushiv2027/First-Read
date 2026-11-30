@@ -66,9 +66,9 @@ async function init() {
   $('#greet').textContent = h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.';
   cfg = await fetch('/api/config').then(r => r.json());
   $('#role').innerHTML = cfg.roles.map(r => opt(r)).join('');
-  // First visit: a pre-filled multi-area example (about 900 articles in the funnel). Returning visitors get their last choice.
-  const DEFAULT = { role: 'CEO', industries: ['AI', 'Fintech/Banking'], markets: ['India', 'US'], companies: ['Infosys', 'HDFC Bank'] };
-  const saved = JSON.parse(localStorage.getItem('fr-form2') || 'null') || DEFAULT;
+  // First visit: Global market and all companies (industry view); the reader narrows it down if they want. Returning visitors get their last choice.
+  const DEFAULT = { role: 'CEO', industries: ['AI', 'Fintech/Banking'], markets: ['Global'], companies: [] };
+  const saved = JSON.parse(localStorage.getItem('fr-form3') || 'null') || DEFAULT;
   $('#role').value = cfg.roles.includes(saved.role) ? saved.role : DEFAULT.role;
   sel.industries = (saved.industries || []).filter(i => cfg.industries[i]).slice(0, 2);
   sel.markets = (saved.markets || []).filter(m => cfg.markets.includes(m)).slice(0, 2);
@@ -114,7 +114,7 @@ async function showFunnel(c) {
 $('#form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const body = { role: $('#role').value, industries: sel.industries, markets: sel.markets, companies: sel.companies };
-  localStorage.setItem('fr-form2', JSON.stringify(body));
+  localStorage.setItem('fr-form3', JSON.stringify(body));
   closeAll(); $('#go').disabled = true; $('#err').hidden = true;
   resetFunnel(); $('#status').hidden = false; $('#stepText').textContent = 'Starting'; stopListening();
   let funnelShown = Promise.resolve();
@@ -151,30 +151,25 @@ $('#form').addEventListener('submit', async ev => {
 // ---------- the brief ----------
 const ago = t => { const h = Math.round((Date.now() - t) / 3600e3); return h < 1 ? 'in the last hour' : h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`; };
 const fbHtml = (b, i, label = '') => `<div class="fb" data-b="${b}" data-i="${i}">${label}<button type="button" data-v="up">Useful</button><button type="button" data-v="down">Not for me</button><span></span></div>`;
-// Bold money, percentages and big numbers so the key figure jumps out (text is already escaped).
-const hiNum = t => t.replace(/(?:₹|\$|€|£|Rs\.?\s?|US\$)\s?\d[\d,.]*(?:\s?(?:crore|lakh|billion|million|trillion|bn|mn|cr))?|\d[\d,.]*\s?(?:%|per cent|percent|bps|basis points)|\d[\d,.]*\s(?:crore|lakh|billion|million|trillion)|\d{1,3}(?:,\d{2,3})+/gi, m => `<b class="num">${m}</b>`);
 
 function itemHtml(it, b, minor) {
   const outlets = new Set(it.sources.map(s => s.source)).size;
+  const basis = it.trust.primaryDocument ? 'official source' : outlets > 1 ? `${outlets} outlets` : `reported by ${esc(it.sources[0]?.source)}`;
   const links = it.sources.slice(0, 4).map(s => `<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.source)}</a>`).join(', ');
   // Company and competitor news is tracked globally, so it is tagged by industry only; markets scope regulation, geopolitics and industry news.
   const global = ['company', 'competitors'].includes(it.bucket);
   const inGlobal = (it.areas[0] || '').endsWith('Global');
   const tags = [...(b.multi ? [global || inGlobal ? it.areas[0].split(' · ')[0] : it.areas[0]] : []), ...(inGlobal && it.country ? [it.country] : []), ...(it.companies || [])];
-  const doms = [...new Map(it.sources.filter(s => s.domain).map(s => [s.domain, s])).values()].slice(0, 5);
-  const favs = doms.map(s => `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(s.domain)}&sz=64" alt="" title="${esc(s.source)}" loading="lazy" onerror="this.remove()">`).join('');
-  const dots = Array.from({ length: 5 }, (_, i) => `<i class="${i < Math.min(5, outlets) ? 'f' : ''}"></i>`).join('');
-  const cov = it.trust.primaryDocument ? `<span class="cov off">Official source</span>` : `<span class="cov"><span class="dots" aria-hidden="true">${dots}</span>${outlets} outlet${outlets > 1 ? 's' : ''}</span>`;
-  return `<li class="item card${minor ? ' minor' : ''}" id="it-${it.id}" style="--c:${TOPIC_COLOR[it.bucket]}"><details>
+  return `<li class="item${minor ? ' minor' : ''}" id="it-${it.id}"><details>
     <summary>
-      <span class="topic"><i></i>${esc(TOPIC[it.bucket] || it.bucket)}<span class="dot-sep">·</span>${ago(it.published)}${tags.map(t => `<b class="tag">${esc(t)}</b>`).join('')}</span>
+      <span class="topic"><i style="background:${TOPIC_COLOR[it.bucket]}"></i>${esc(TOPIC[it.bucket] || it.bucket)}, ${basis}, ${ago(it.published)}${tags.map(t => `<b class="tag">${esc(t)}</b>`).join('')}</span>
       <h3 class="headline">${esc(it.headline)}</h3>
-      <p class="why">${hiNum(esc(it.why_it_matters))}</p>
-      <span class="cardfoot">${cov}<span class="favs">${favs}</span><span class="more-l">Details</span></span>
+      <p class="why">${esc(it.why_it_matters)}</p>
+      <span class="more" aria-hidden="true">+</span>
     </summary>
     <div class="detail">
-      <p>${hiNum(esc(it.what_happened))}</p>
-      ${it.previously ? `<p class="prev">${hiNum(esc(it.previously))}</p>` : ''}
+      <p>${esc(it.what_happened)}</p>
+      ${it.previously ? `<p class="prev">${esc(it.previously)}</p>` : ''}
       ${it.disagreement ? `<p class="diff"><span class="k">Outlets differ.</span> ${esc(it.disagreement)}</p>` : ''}
       ${it.what_to_watch ? `<p><span class="k">Watch for:</span> ${esc(it.what_to_watch)}</p>` : ''}
       ${it.areas?.length > 1 ? `<p class="also"><span class="k">Also relevant to:</span> ${esc(it.areas.slice(1).join(', '))}</p>` : ''}
@@ -189,46 +184,6 @@ function glanceHtml(b) {
     ? `<li><button type="button" class="gl${areaFilter === g.area ? ' on' : ''}" data-area="${esc(g.area)}"><span class="ga">${esc(g.area)}</span><span class="gh">${esc(g.headline)}</span><span class="gc">${g.count} item${g.count > 1 ? 's' : ''}</span></button></li>`
     : `<li><div class="gl quiet"><span class="ga">${esc(g.area)}</span><span class="gh">Nothing material today</span></div></li>`).join('')}</ul>
     <p class="provenance">${areaFilter ? `Showing ${esc(areaFilter)} only. <a href="#" id="clearArea">Show the full brief</a>` : `Tap an area to see just its items.`} <a href="/hood.html?id=${b.id}">See how they were chosen</a></p>`;
-}
-
-// ---------- "Coming up": dates pulled from each item's watch line (no AI call) ----------
-const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-const MRE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
-const DATE_RE = new RegExp(`\\b(?:(\\d{1,2})(?:st|nd|rd|th)?\\s+${MRE}\\.?|${MRE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?)(?:,?\\s+(20\\d\\d))?\\b`, 'i');
-function firstDate(text) {
-  const m = DATE_RE.exec(text || ''); if (!m) return null;
-  const mon = MON[(m[2] || m[3]).slice(0, 3).toLowerCase()], day = +(m[1] || m[4]);
-  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let d = new Date(m[5] ? +m[5] : now.getFullYear(), mon, day);
-  if (!m[5] && d < today - 86400e3 * 30) d = new Date(now.getFullYear() + 1, mon, day);
-  return d >= today && d - today <= 120 * 86400e3 ? d : null;
-}
-function comingUp(b) {
-  return b.items.map(it => {
-    const d = firstDate(it.what_to_watch) || firstDate(it.what_happened);
-    return d && { d, it, note: it.what_to_watch || it.what_happened };
-  }).filter(Boolean).sort((x, y) => x.d - y.d).slice(0, 6);
-}
-function comingHtml(list) {
-  if (!list.length) return '';
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  return `<h2 class="sect">Coming up</h2><div class="coming">${list.map((c, i) => {
-    const days = Math.round((c.d - today) / 86400e3);
-    return `<div class="cu" data-item="${c.it.id}">
-      <div class="cu-date"><span class="cu-m">${c.d.toLocaleDateString('en-IN', { month: 'short' })}</span><span class="cu-d">${c.d.getDate()}</span><span class="cu-w">${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : c.d.toLocaleDateString('en-IN', { weekday: 'short' })}</span></div>
-      <div class="cu-body"><div class="cu-t">${esc(c.it.headline)}</div><button type="button" class="cu-cal" data-cal="${i}">+ Add to calendar</button></div></div>`;
-  }).join('')}</div>`;
-}
-function downloadIcs(c) {
-  const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  const next = new Date(c.d.getTime() + 86400e3);
-  const clean = t => String(t).replace(/[\;,]/g, m => '\\' + m).replace(/\n/g, ' ');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//First Read//EN', 'BEGIN:VEVENT', `UID:${c.it.id}-${ymd(c.d)}@first-read`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART;VALUE=DATE:${ymd(c.d)}`, `DTEND;VALUE=DATE:${ymd(next)}`,
-    `SUMMARY:${clean(c.it.headline)}`, `DESCRIPTION:${clean(c.note)} Source: ${clean(c.it.sources[0]?.link || '')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-  a.download = `first-read-${ymd(c.d)}.ics`; a.click();
 }
 
 // ---------- Listen: the browser's own voice reads the brief (no AI call, runs on the device) ----------
@@ -249,7 +204,7 @@ function pickVoice() {
 function stopListening() {
   if (!canSpeak) return;
   speaking = false; speechSynthesis.cancel();
-  document.querySelectorAll('.card.speaking').forEach(c => c.classList.remove('speaking'));
+  document.querySelectorAll('.item.speaking').forEach(c => c.classList.remove('speaking'));
   const btn = $('#listenBtn'); if (btn) { btn.classList.remove('on'); btn.innerHTML = btn.dataset.label; }
 }
 function startListening(b) {
@@ -259,7 +214,7 @@ function startListening(b) {
   parts.forEach((p, i) => {
     const u = new SpeechSynthesisUtterance(p.text);
     if (voice) u.voice = voice; u.rate = 1.02;
-    u.onstart = () => { document.querySelectorAll('.card.speaking').forEach(c => c.classList.remove('speaking')); if (p.id) { const c = document.getElementById('it-' + p.id); if (c) { c.classList.add('speaking'); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } };
+    u.onstart = () => { document.querySelectorAll('.item.speaking').forEach(c => c.classList.remove('speaking')); if (p.id) { const c = document.getElementById('it-' + p.id); if (c) { c.classList.add('speaking'); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } };
     if (i === parts.length - 1) u.onend = () => stopListening();
     speechSynthesis.speak(u);
   });
@@ -280,9 +235,7 @@ function render(b) {
   const n = b.quiet ? 0 : b.items.length;
   const listenLabel = `<span class="play">▶</span>Listen · ${listenMinutes(b)} min`;
   let html = `<header class="hero">
-      <div class="hero-date">${esc(b.dateLabel)} · ${esc(b.input.role)} brief</div>
-      <div class="hero-num"><span class="hn">${Number(b.counts.fetched).toLocaleString('en-IN')}</span><span class="hl">articles read</span><span class="harrow" aria-hidden="true">→</span><span class="hn accent">${n}</span><span class="hl">${n === 1 ? 'matters' : 'matter'} to you</span></div>
-      <div class="hero-meta">About ${b.readMinutes} min to read · ${esc(b.input.industries.join(', '))} · ${esc(b.input.markets.join(', '))}${b.input.companies.length ? ' · ' + esc(b.input.companies.join(', ')) : ''}</div>
+      <p class="hero-line">${esc(b.dateLabel)} · ${esc(b.input.role)} brief · <b>${Number(b.counts.fetched).toLocaleString('en-IN')}</b> articles read → <b class="acc">${n}</b> ${n === 1 ? 'matters' : 'matter'} to you · ${b.readMinutes} min read</p>
       <div class="tools">${canSpeak && n ? `<button type="button" class="tool listen" id="listenBtn" data-label='${listenLabel}'>${listenLabel}</button>` : ''}<button type="button" class="tool" id="mailBtn">Email me this</button></div>
       <form class="mailbox" id="mailbox" hidden><input type="email" id="mailTo" placeholder="you@company.com" required><button class="tool" type="submit" id="mailSend">Send</button><span id="mailMsg"></span></form>
     </header>`;
@@ -292,9 +245,6 @@ function render(b) {
   if (b.multi) html += glanceHtml(b);
   else html += `<h2 class="sect">The big picture</h2><p class="overview">${esc(b.overview || '')}</p>
     <p class="provenance"><a href="/hood.html?id=${b.id}">See how these stories were chosen</a></p>`;
-
-  const cu = areaFilter || b.quiet ? [] : comingUp(b);
-  html += comingHtml(cu);
 
   if (b.quiet) {
     const m = b.closestMiss;
@@ -307,8 +257,6 @@ function render(b) {
   $('#brief').innerHTML = html; $('#brief').hidden = false;
   $('#hoodLink').href = `/hood.html?id=${b.id}`;
 
-  document.querySelectorAll('.cu-cal').forEach(x => { x.onclick = e => { e.stopPropagation(); downloadIcs(cu[+x.dataset.cal]); x.textContent = '✓ Added'; }; });
-  document.querySelectorAll('.cu').forEach(x => { x.onclick = () => { const c = document.getElementById('it-' + x.dataset.item); if (c) { c.querySelector('details').open = true; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }; });
   const lb = $('#listenBtn'); if (lb) lb.onclick = () => (speaking ? stopListening() : startListening(b));
 
   const mb = $('#mailBtn');
@@ -345,3 +293,13 @@ document.addEventListener('click', async e => {
 });
 
 init().catch(() => { $('#err').textContent = 'Could not load settings from the server. Refresh the page.'; $('#err').hidden = false; });
+
+// ---------- dark / light theme (remembered on this device) ----------
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('fr-theme', t); } catch {}
+  const b = document.getElementById('themeBtn');
+  if (b) { b.textContent = t === 'light' ? '☾' : '☀'; b.title = b.ariaLabel = t === 'light' ? 'Switch to dark theme' : 'Switch to light theme'; }
+}
+setTheme(document.documentElement.dataset.theme || 'dark');
+document.getElementById('themeBtn')?.addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
