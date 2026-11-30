@@ -36,11 +36,11 @@
   }
   // Layout of the three zones, recomputed from the canvas size.
   function geo() {
-    const narrow = W < 620, slim = H < 100;
-    const pad = slim ? 6 : 12, gap = slim ? 5 : 10;
+    const narrow = W < 620, slim = H < 115;
+    const pad = slim ? 6 : 10, gap = slim ? 10 : 14;
     // Four equal columns, matching the step labels below: Read | Filter (lens) | Summarise (branches) | Tailor (cards).
     const lx = W * 0.375;                                  // lens centre = centre of column 2
-    const cardX = W * (narrow ? 0.72 : 0.70), cardW = W - cardX - 2;
+    const cardX = W * (narrow ? 0.6 : 0.70), cardW = W - cardX - 2;
     const ch = (H - 2 * pad - 2 * gap) / 3;
     return { narrow, slim, pad, gap, lx, ly: H / 2, rx: Math.max(3, H * 0.045), ry: H * 0.36,
       fieldStart: W * 0.06, bx: lx + (cardX - lx) * 0.45, cardX, cardW, ch,
@@ -147,7 +147,7 @@
       const ct = (cardText && cardText[i]) || { topic: DEFAULT_TOPICS[i], line: `Why it matters for a ${role()}` };
       ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
       if (g.slim || g.narrow) {
-        ctx.globalAlpha = 0.85; ctx.fillStyle = col.ink2; ctx.font = `500 ${g.slim ? 10 : 9.5}px ${FONT}`;
+        ctx.globalAlpha = 0.85; ctx.fillStyle = col.ink2; ctx.font = `500 ${g.slim ? 11 : 10.5}px ${FONT}`;
         ctx.fillText(fit(g.slim && cardText ? ct.line : ct.topic, tw), tx, y + h / 2 + 0.5);
       } else {
         ctx.globalAlpha = 0.95; ctx.fillStyle = col.mint; ctx.font = `600 9px ${FONT}`;

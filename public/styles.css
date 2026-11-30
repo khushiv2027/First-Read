@@ -227,7 +227,7 @@ body{background:radial-gradient(900px 420px at 50% -160px,rgba(76,199,224,.10),t
 /* hero: headline, then the graphic under the form with its four steps (which also show progress) */
 .ask-title{font-size:48px;line-height:1.12;margin-bottom:12px;letter-spacing:-.8px}
 .ask-title .accent{color:var(--co)}
-.ask-sub{color:var(--ink2);margin:0 0 30px;font-size:14.5px;max-width:38em}
+.ask-sub{color:var(--ink2);margin:0 0 30px;font-size:14.5px;max-width:none;text-wrap:balance}
 /* once a brief is showing, the headline stays but compact */
 body.has-brief .ask-title{font-size:38px;margin-bottom:6px}
 body.has-brief .ask-sub{font-size:13px;margin-bottom:18px}
@@ -238,7 +238,7 @@ body.has-brief .ask-sub{font-size:13px;margin-bottom:18px}
 [data-theme=light] .hero{background:radial-gradient(420px 200px at 37.5% 42%,rgba(24,146,79,.07),transparent 70%),var(--panel)}
 .hero canvas{display:block;width:100%;height:150px}
 body.has-brief .hero{margin:16px 0 0;padding:12px 16px 10px;border-radius:14px}
-body.has-brief .hero canvas{height:72px}
+body.has-brief .hero canvas{height:104px}
 /* icons */
 .ic{width:15px;height:15px;flex:0 0 15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
 .field>span{display:flex!important;align-items:center;gap:6px}
@@ -274,4 +274,4 @@ body.has-brief .stages small{display:none}
 .sig i{width:3px;border-radius:1px;background:var(--line2)}
 .sig i:nth-child(1){height:3px}.sig i:nth-child(2){height:5px}.sig i:nth-child(3){height:7px}.sig i:nth-child(4){height:9px}.sig i:nth-child(5){height:11px}
 .sig i.f{background:var(--mute)}.sig.ok i.f{background:var(--co)}
-@media(max-width:720px){.hero{padding:16px 12px 14px}body.has-brief .ask-title{font-size:29px}.hero canvas{height:110px}body.has-brief .hero canvas{height:60px}.ask{padding-top:28px}.ask-title{font-size:34px}.ask-sub{font-size:14px}.stages li small{display:none}.stages li b{font-size:12.5px}}
+@media(max-width:720px){.hero{padding:16px 12px 14px}body.has-brief .ask-title{font-size:29px}.hero canvas{height:110px}body.has-brief .hero canvas{height:92px}.ask{padding-top:28px}.ask-title{font-size:34px}.ask-sub{font-size:14px}.stages li small{display:none}.stages li b{font-size:12.5px}}
