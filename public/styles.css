@@ -229,7 +229,7 @@ body{background:radial-gradient(900px 420px at 50% -160px,rgba(76,199,224,.10),t
 .hero{margin:0 0 30px}
 .hero canvas{display:block;width:100%;height:124px}
 .hero-cap{margin:12px 0 0;color:var(--mute);font-size:13.5px}
-body.has-brief .hero{display:none}
+body.has-brief .hero{margin:0 0 14px}body.has-brief .hero canvas{height:72px}body.has-brief .hero-cap{display:none}
 /* icons */
 .ic{width:15px;height:15px;flex:0 0 15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
 .field>span{display:flex!important;align-items:center;gap:6px}

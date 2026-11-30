@@ -22,8 +22,9 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   const geo = () => {
-    const cx = W * (W < 520 ? 0.60 : 0.66), cw = W - cx - 12, gap = 9, ch = (H - 2 * gap - 24) / 3;
-    return { neck: cx - W * 0.08, cx, cw, ch, gap, top: 12 };
+    const slim = H < 90, gap = slim ? 5 : 9, top = slim ? 6 : 12;
+    const cx = W * (W < 520 ? 0.60 : 0.66), cw = W - cx - 12, ch = (H - 2 * gap - 2 * top) / 3;
+    return { neck: cx - W * 0.08, cx, cw, ch, gap, top };
   };
   function spawn() {
     const keep = Math.random() < 0.07;
@@ -87,7 +88,9 @@
     step(); draw();
   }
   readColors(); size();
-  window.addEventListener('resize', () => { size(); if (still) draw(); });
+  // Re-measure whenever the canvas changes size (window resize, or the slim strip once a brief is showing).
+  if (window.ResizeObserver) new ResizeObserver(() => { size(); if (still) draw(); }).observe(cv);
+  else window.addEventListener('resize', () => { size(); if (still) draw(); });
   new MutationObserver(() => { readColors(); if (still) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (still) { for (let i = 0; i < 500; i++) step(); cards.forEach(c => (c.g = 0.6)); draw(); }
   else { for (let i = 0; i < 420; i++) step(); loop(); } // start mid-flow, so the first view is already moving
