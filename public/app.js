@@ -127,7 +127,7 @@ $('#form').addEventListener('submit', async ev => {
   localStorage.setItem('fr-form3', JSON.stringify(body));
   closeAll(); $('#go').disabled = true; $('#err').hidden = true;
   fetchedLine = ''; $('#status').hidden = false; $('#stepText').textContent = 'Starting…'; stopListening();
-  document.querySelectorAll('#stages li').forEach(x => x.classList.remove('done', 'on')); setStage('read'); window.frHero?.busy(true);
+  document.querySelectorAll('#stages li').forEach(x => x.classList.remove('done', 'on')); setStage('read'); window.frHero?.busy(true); document.body.classList.add('loading');
   try {
     const r = await fetch('/api/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!(r.headers.get('content-type') || '').includes('ndjson')) {
@@ -154,7 +154,8 @@ $('#form').addEventListener('submit', async ev => {
   } catch (e) {
     $('#err').textContent = e.message; $('#err').hidden = false;
   } finally {
-    $('#go').disabled = false; $('#status').hidden = true; window.frHero?.busy(false);
+    $('#go').disabled = false; $('#status').hidden = true; window.frHero?.busy(false); document.body.classList.remove('loading');
+    document.querySelectorAll('#stages li').forEach(x => x.classList.remove('done', 'on'));
   }
 });
 

@@ -224,13 +224,15 @@ body{background:radial-gradient(900px 420px at 50% -160px,rgba(76,199,224,.10),t
 [data-theme=light] body{background:radial-gradient(900px 420px at 50% -160px,rgba(11,132,160,.08),transparent 70%),radial-gradient(620px 380px at 92% -60px,rgba(111,79,208,.07),transparent 70%),var(--bg);background-repeat:no-repeat;background-color:var(--bg)}
 .top{border-bottom-color:transparent;box-shadow:0 1px 0 var(--line)}
 .mark{grid-template-columns:repeat(2,12px)}.mark i{width:12px;height:12px}
-/* hero: articles stream into a few brief cards */
-.ask{padding-top:40px}
-.hero{margin:0 0 30px}
-/* On wide screens the graphic extends past the text column into the side space (up to 1080px), centred. */
-.hero canvas{display:block;height:168px;width:min(1080px,calc(100vw - 48px));margin-left:calc(50% - min(540px,50vw - 24px))}
-.hero-cap{margin:12px 0 0;color:var(--mute);font-size:13.5px}
-body.has-brief .hero{margin:0 0 14px}body.has-brief .hero canvas{height:84px}body.has-brief .hero-cap{display:none}
+/* hero: headline, then the graphic under the form with its four steps (which also show progress) */
+.ask-title{font-size:38px;line-height:1.18;margin-bottom:12px}
+.ask-title .accent{color:var(--co)}
+.ask-sub{color:var(--ink2);margin:0 0 28px;font-size:16px}
+body.has-brief .ask-sub{display:none}
+.hero{margin:38px 0 0}
+.hero canvas{display:block;width:100%;height:150px}
+body.has-brief .hero{margin:16px 0 0}
+body.has-brief .hero canvas{height:72px}
 /* icons */
 .ic{width:15px;height:15px;flex:0 0 15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
 .field>span{display:flex!important;align-items:center;gap:6px}
@@ -243,20 +245,25 @@ body.has-brief .hero{margin:0 0 14px}body.has-brief .hero canvas{height:84px}bod
 .cpill .ic{width:13px;height:13px;flex-basis:13px;color:var(--mute)}
 .cpill .cc{height:14px;min-width:19px;font-size:8.5px;color:var(--mute)}
 .ga{display:inline-flex;align-items:center;gap:6px}.ga .ic{width:13px;height:13px}
-/* stepper shown while a brief is prepared */
-.status{flex-direction:column;align-items:flex-start;gap:12px}
-.stages{list-style:none;display:flex;margin:0;padding:0;gap:0;width:100%;max-width:460px}
-.stages li{flex:1;position:relative;padding-top:18px;font-size:12.5px;color:var(--mute)}
-.stages li::before{content:"";position:absolute;top:4px;left:0;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line2);background:var(--bg);box-sizing:border-box;z-index:1}
-.stages li::after{content:"";position:absolute;top:8px;left:12px;right:4px;height:1.5px;background:var(--line2)}
+/* the four steps: equal columns, each centred under its zone; they light up while a brief is prepared */
+.status{margin-top:14px;justify-content:center}
+.stages{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 0;padding:0}
+.stages li{position:relative;text-align:center;padding:20px 6px 0;color:var(--ink2)}
+.stages li b{display:block;font-weight:600;font-size:14px;color:var(--ink)}
+.stages li small{display:block;font-size:12.5px;color:var(--mute);line-height:1.4;margin-top:2px}
+.stages li::before{content:"";position:absolute;top:3px;left:calc(50% - 5px);width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line2);background:var(--bg);box-sizing:border-box;z-index:1}
+.stages li::after{content:"";position:absolute;top:7.5px;left:calc(50% + 9px);right:calc(-50% + 9px);height:1.5px;background:var(--line2)}
 .stages li:last-child::after{display:none}
-.stages li.done{color:var(--ink2)}.stages li.done::before{background:var(--ink2);border-color:var(--ink2)}.stages li.done::after{background:var(--ink2)}
-.stages li.on{color:var(--ink)}.stages li.on::before{border-color:var(--co);background:var(--co);box-shadow:0 0 0 4px rgba(95,211,141,.18);animation:blink 1.2s ease-in-out infinite}
-.status-line{margin:0;display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink2)}
+body.loading .stages li{color:var(--mute)}body.loading .stages li b{color:var(--mute)}body.loading .stages li.done b{color:var(--ink2)}body.loading .stages li.on b{color:var(--ink)}
+.stages li.done b{color:var(--ink2)}.stages li.done::before{background:var(--ink2);border-color:var(--ink2)}.stages li.done::after{background:var(--ink2)}
+.stages li.on b{color:var(--ink)}.stages li.on::before{border-color:var(--co);background:var(--co);box-shadow:0 0 0 4px rgba(95,211,141,.18);animation:blink 1.4s ease-in-out infinite}
+body.has-brief:not(.loading) .stages{display:none}
+body.has-brief .stages small{display:none}
+.status-line{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13.5px;color:var(--ink2)}
 .status-line .pulse{width:6px;height:6px}
 /* signal strength on story cards */
 .sig{display:inline-flex;align-items:flex-end;gap:2px;height:11px;margin-right:4px}
 .sig i{width:3px;border-radius:1px;background:var(--line2)}
 .sig i:nth-child(1){height:3px}.sig i:nth-child(2){height:5px}.sig i:nth-child(3){height:7px}.sig i:nth-child(4){height:9px}.sig i:nth-child(5){height:11px}
 .sig i.f{background:var(--mute)}.sig.ok i.f{background:var(--co)}
-@media(max-width:720px){.hero canvas{height:120px}body.has-brief .hero canvas{height:70px}.ask{padding-top:28px}.stages li{font-size:11.5px}}
+@media(max-width:720px){.hero canvas{height:110px}body.has-brief .hero canvas{height:60px}.ask{padding-top:28px}.ask-title{font-size:29px}.stages li small{display:none}.stages li b{font-size:12.5px}}

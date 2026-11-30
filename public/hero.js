@@ -24,11 +24,12 @@
   function geo() {
     const narrow = W < 620, slim = H < 100;
     const pad = slim ? 6 : 12, gap = slim ? 5 : 10;
-    const lx = W * (narrow ? 0.40 : 0.47);                // lens centre
-    const cardX = W * (narrow ? 0.60 : 0.665), cardW = W - cardX - 2;
+    // Four equal columns, matching the step labels below: Read | Filter (lens) | Summarise (branches) | Tailor (cards).
+    const lx = W * 0.375;                                  // lens centre = centre of column 2
+    const cardX = W * 0.75 + (narrow ? 2 : 8), cardW = W - cardX - 2;
     const ch = (H - 2 * pad - 2 * gap) / 3;
     return { narrow, slim, pad, gap, lx, ly: H / 2, rx: Math.max(3, H * 0.045), ry: H * 0.36,
-      fieldStart: W * 0.12, bx: lx + (cardX - lx) * 0.45, cardX, cardW, ch,
+      fieldStart: W * 0.06, bx: lx + (cardX - lx) * 0.45, cardX, cardW, ch,
       cy: i => pad + i * (ch + gap) + ch / 2 };
   }
   const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);

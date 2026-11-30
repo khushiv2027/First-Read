@@ -19,9 +19,9 @@
 
 <main class="col">
   <section class="ask">
-    <div class="hero"><canvas id="heroCv" aria-hidden="true"></canvas><p class="hero-cap">Hundreds of articles in. The few that matter to your role, out.</p></div>
     <p class="greet" id="greet">Good morning.</p>
-    <h1 class="ask-title">What should we brief you on?</h1>
+    <h1 class="ask-title">Know what changed.<br><span class="accent">Understand what matters.</span></h1>
+    <p class="ask-sub">A daily brief for your role, industry and market. Choose what to watch.</p>
     <form id="form" class="fields" autocomplete="off">
       <label class="field"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Your role</span><select id="role"></select></label>
       <div class="field"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Industry</span><div class="dd" data-g="industries"></div></div>
@@ -32,10 +32,16 @@
         <button class="primary" id="go" type="submit">Prepare my brief</button>
       </div>
     </form>
-    <div id="status" class="status" hidden>
-      <ol class="stages" id="stages"><li data-s="read">Read</li><li data-s="filter">Filter</li><li data-s="write">Summarise</li><li data-s="tailor">Tailor</li></ol>
-      <p class="status-line"><span class="pulse"></span><span id="stepText">Starting…</span></p>
+    <div class="hero">
+      <canvas id="heroCv" aria-hidden="true"></canvas>
+      <ol class="stages" id="stages">
+        <li data-s="read"><b>Read</b><small>Today's news and official feeds</small></li>
+        <li data-s="filter"><b>Filter</b><small>Noise out, only what clears the bar</small></li>
+        <li data-s="write"><b>Summarise</b><small>Facts from the sources, linked</small></li>
+        <li data-s="tailor"><b>Tailor</b><small>Ranked and explained for your role</small></li>
+      </ol>
     </div>
+    <div id="status" class="status" hidden><p class="status-line"><span class="pulse"></span><span id="stepText">Starting…</span></p></div>
     <p id="err" class="err" hidden></p>
   </section>
 
