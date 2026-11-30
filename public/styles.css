@@ -16,7 +16,11 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 .mark{display:grid;grid-template-columns:repeat(2,11px);gap:3px}
 .mark i{width:11px;height:11px;border-radius:3px;background:#e9e7e2}
 .mark i:nth-child(1){border-radius:8px 3px 3px 3px}.mark i:nth-child(3){background:var(--co);border-radius:50%}
-.nav a{color:var(--ink2);font-size:14.5px}
+.nav a{background:var(--ink);color:#0b0b0c;font:600 14px var(--sans);padding:8px 16px;border-radius:999px;text-decoration:none;white-space:nowrap}
+.nav a:hover{background:#fff}
+.nav a.on,.nav a.on:hover{background:var(--co);color:#0b0b0c}
+[data-theme=light] .nav a{color:#fff}[data-theme=light] .nav a:hover{background:#000}[data-theme=light] .nav a.on,[data-theme=light] .nav a.on:hover{background:var(--co);color:#fff}
+@media(max-width:720px){.nav{gap:10px}.nav a{padding:7px 12px;font-size:13px}}
 /* the ask: one sentence that is the whole form */
 .ask{padding:72px 0 40px}
 .greet{color:var(--mute);margin:0 0 10px;font-size:15px}
