@@ -66,8 +66,8 @@ async function init() {
   $('#greet').textContent = h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.';
   cfg = await fetch('/api/config').then(r => r.json());
   $('#role').innerHTML = cfg.roles.map(r => opt(r)).join('');
-  // First visit: CEO · AI · Global · All companies. Returning visitors get their last choice.
-  const DEFAULT = { role: 'CEO', industries: ['AI'], markets: ['Global'], companies: [] };
+  // First visit: CEO · Fintech/Banking · Global · All companies. Returning visitors get their last choice.
+  const DEFAULT = { role: 'CEO', industries: ['Fintech/Banking'], markets: ['Global'], companies: [] };
   const saved = JSON.parse(localStorage.getItem('fr-form3') || 'null') || DEFAULT;
   $('#role').value = cfg.roles.includes(saved.role) ? saved.role : DEFAULT.role;
   sel.industries = (saved.industries || []).filter(i => cfg.industries[i]).slice(0, 2);
