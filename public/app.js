@@ -83,7 +83,7 @@ async function init() {
     if (b) { areaFilter = q.get('area'); render(b); return; }
     $('#err').textContent = 'That brief has expired. Prepare a new one below.'; $('#err').hidden = false;
   }
-  const last = sessionStorage.getItem('fr-last2');
+  const last = sessionStorage.getItem('fr-last3');
   if (last) render(JSON.parse(last));
 }
 
@@ -120,7 +120,7 @@ $('#form').addEventListener('submit', async ev => {
         if (msg.type === 'step') progress(msg.name);
         else if (msg.type === 'funnel') { fetchedLine = `Fetched ${Number(msg.counts.fetched).toLocaleString('en-IN')} articles`; $('#stepText').textContent = fetchedLine + ' · Filtering…'; }
         else if (msg.type === 'error') throw new Error(msg.message);
-        else if (msg.type === 'done') { sessionStorage.setItem('fr-last2', JSON.stringify(msg.brief)); areaFilter = null; history.replaceState(null, '', '/'); render(msg.brief); done = true; }
+        else if (msg.type === 'done') { sessionStorage.setItem('fr-last3', JSON.stringify(msg.brief)); areaFilter = null; history.replaceState(null, '', '/'); render(msg.brief); done = true; }
       }
     }
     if (!done) throw new Error('The connection closed before the brief was ready. Try again.');
@@ -208,7 +208,7 @@ function startListening(b) {
 }
 
 function render(b) {
-  if (!b.areas) { sessionStorage.removeItem('fr-last2'); return; } // brief from the old single-area version
+  if (!b.areas) { sessionStorage.removeItem('fr-last3'); return; } // brief from the old single-area version
   stopListening();
   current = b;
   document.body.classList.add('has-brief');
@@ -237,9 +237,9 @@ function render(b) {
     if (m && m.headline) html += `<h2 class="group">The closest call</h2><ul class="items">${itemHtml(m, b, false)}</ul>`;
   } else {
     if (top.length) html += `<h2 class="group">${areaFilter ? esc(areaFilter) : 'Needs attention'}</h2><ul class="items">${top.map(it => itemHtml(it, b, false)).join('')}</ul>`;
-    else html += `<h2 class="group">Nothing material today</h2><p class="note">No story cleared the materiality bar (could change a decision this week). The nearest ones are below.</p>`;
+    else html += `<h2 class="group">Nothing material today</h2><p class="note">No story cleared the materiality bar (could change a decision this week). <a href="/hood.html?id=${b.id}">See the closest calls</a></p>`;
     if (rest.length) html += `<h2 class="group">Also on the radar</h2><ul class="items">${rest.map(it => itemHtml(it, b, true)).join('')}</ul>`;
-    if (weak.length) html += `<h2 class="group">Below the bar</h2><p class="provenance">Shortlisted, but not strong enough to change a decision this week. Shown for completeness, not padded into the brief.</p><ul class="items">${weak.map(it => itemHtml(it, b, true)).join('')}</ul>`;
+    // Items below the materiality bar are not shown on the main page; they are listed on How it works (Materiality check).
   }
   html += `<div class="closing">${fbHtml(b.id, 'brief', '<span style="color:var(--ink2)">Was this brief useful?</span>')}</div>`;
   $('#brief').innerHTML = html; $('#brief').hidden = false;
