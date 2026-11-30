@@ -104,6 +104,7 @@ async function init() {
   }
   const last = sessionStorage.getItem('fr-last3');
   if (last) render(JSON.parse(last));
+  if (!current) document.body.classList.remove('has-brief');
 }
 
 const STEP_TEXT = { 'Fetching live sources': 'Reading today\'s news', Filtering: 'Filtering', 'Checking earlier coverage': 'Checking how these stories developed', Summarising: 'Writing summaries', 'Using today': 'Using today\'s analysis' };
@@ -248,7 +249,7 @@ function startListening(b) {
 }
 
 function render(b) {
-  if (!b.areas) { sessionStorage.removeItem('fr-last3'); return; } // brief from the old single-area version
+  if (!b.areas) { sessionStorage.removeItem('fr-last3'); document.body.classList.remove('has-brief'); return; } // brief from the old single-area version
   stopListening();
   current = b;
   document.body.classList.add('has-brief');
