@@ -109,6 +109,12 @@ async function init() {
 const STEP_TEXT = { 'Fetching live sources': 'Reading today\'s news', Filtering: 'Filtering', 'Checking earlier coverage': 'Checking how these stories developed', Summarising: 'Writing summaries', 'Using today': 'Using today\'s analysis' };
 let fetchedLine = '';
 const STAGE = n => /^(Fetching|Using)/.test(n) ? 'read' : n.startsWith('Filtering') ? 'filter' : /^(Checking|Summarising)/.test(n) ? 'write' : n.startsWith('Personalising') ? 'tailor' : null;
+// Stages: idle (hollow), running (done + active), complete (all filled, kept while a brief is on screen).
+function stagesState(mode) {
+  const ol = $('#stages'); if (!ol) return;
+  ol.classList.toggle('complete', mode === 'complete');
+  ol.querySelectorAll('li').forEach(x => { x.classList.remove('on'); x.classList.toggle('done', mode === 'complete'); });
+}
 function setStage(s) {
   const li = [...document.querySelectorAll('#stages li')], k = li.findIndex(x => x.dataset.s === s);
   if (k < 0) return;
@@ -127,7 +133,7 @@ $('#form').addEventListener('submit', async ev => {
   localStorage.setItem('fr-form3', JSON.stringify(body));
   closeAll(); $('#go').disabled = true; $('#err').hidden = true;
   fetchedLine = ''; $('#status').hidden = false; $('#stepText').textContent = 'Starting…'; stopListening();
-  document.querySelectorAll('#stages li').forEach(x => x.classList.remove('done', 'on')); setStage('read'); window.frHero?.busy(true); document.body.classList.add('loading');
+  stagesState('idle'); setStage('read'); window.frHero?.busy(true); document.body.classList.add('loading');
   try {
     const r = await fetch('/api/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!(r.headers.get('content-type') || '').includes('ndjson')) {
@@ -155,7 +161,7 @@ $('#form').addEventListener('submit', async ev => {
     $('#err').textContent = e.message; $('#err').hidden = false;
   } finally {
     $('#go').disabled = false; $('#status').hidden = true; window.frHero?.busy(false); document.body.classList.remove('loading');
-    document.querySelectorAll('#stages li').forEach(x => x.classList.remove('done', 'on'));
+    stagesState(current ? 'complete' : 'idle'); // a brief on screen = all four stages done
   }
 });
 
@@ -255,6 +261,7 @@ function render(b) {
   // The graphic's cards show this brief's own top stories (topic + headline); fewer than 3 -> the rest keep the default text.
   const tops = (b.quiet ? [] : b.items.filter(it => it.material !== false)).slice(0, 3).map(it => ({ topic: TOPIC[it.bucket] || 'Story', line: it.headline }));
   window.frHero?.setCards(tops);
+  if (!document.body.classList.contains('loading')) stagesState('complete');
   // Guardrail: items below the materiality bar are not shown as full stories; they go to a compact "Below the bar" list.
   const strong = items.filter(it => it.material !== false), weak = items.filter(it => it.material === false);
   const top = areaFilter ? strong : strong.slice(0, 3), rest = areaFilter ? [] : strong.slice(3);
