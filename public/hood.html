@@ -25,7 +25,7 @@
 </div>
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const TOPIC = { company: 'Your company', competitors: 'Competitors', regulation: 'Regulation', geopolitics: 'Geopolitics', industry: 'Industry' };
+const TOPIC = { company: 'Tracked company', competitors: 'Competitors', regulation: 'Regulation', geopolitics: 'Geopolitics', industry: 'Industry' };
 const pill = (t, cls = '') => `<span class="pill ${cls}">${esc(t)}</span>`;
 const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></i></div>`;
 
@@ -44,23 +44,23 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
     const c = b.counts;
     const dropRows = (o) => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${pill(k + ': ' + v)}`).join(' ') || '<span class="meta">none</span>';
     h += `<h2 class="sec">1. The funnel for this brief</h2>
-      <p class="meta">${esc(b.input.role)} · ${esc((b.areas || []).join(', '))}${b.input.company ? ' · ' + esc(b.input.company) : ''} · ${esc(b.dateLabel)}${b.cached ? ' · reused cached analysis (only role lines rewritten)' : ''}</p>
+      <p class="meta">${esc(b.input.role)} · ${esc((b.areas || []).join(', '))}${b.input.company ? ' · ' + esc(b.input.company) : ''} · ${esc(b.dateLabel)}${b.cached ? ' · reused cached analysis' : ''}</p>
       ${(() => { const st = [['Articles fetched', c.fetched], ['Passed hard rules', c.afterHard], ['After noise removal', c.afterNoise], ['Distinct events', c.events], ['In the brief', b.items.length]];
         const w = n => Math.max(6, Math.round(100 * Math.sqrt(n / Math.max(1, c.fetched))));
         return `<div class="funnel">${st.map(([l, n], i) => `<div class="frow${i === st.length - 1 ? ' last' : ''}"><span class="l">${l}</span><div class="ftrack"><div class="fbar" style="width:${w(n)}%"><b>${n}</b></div></div></div>`).join('')}</div><br>`; })()}
       <table><tr><th>Stage</th><th>Dropped, by reason</th></tr>
         <tr><td>Hard rules</td><td>${dropRows(b.drops.hard)}</td></tr>
         <tr><td>Noise removal</td><td>${dropRows(b.drops.noise)}</td></tr>
-        <tr><td>Final pick</td><td>${b.slots} slots for ${b.areas.length} area(s) (1 area → 5, 2 → 7, 3–4 → 8) · ${b.multi ? 'each area gets its best event first, then ' : ''}best score wins · floor ${b.threshold} · max ${cfg.pick.capPerTopic} per topic per area${b.multi ? ` · events that span 2 industries get +${cfg.pick.crossAreaBoost}; the same story in two markets is merged but not boosted` : ''}</td></tr></table>
+        <tr><td>Final pick</td><td>${b.slots} slots for ${b.areas.length} area(s) (1 area → 5, 2 → 7, 3–4 → 8) · ${b.multi ? 'each area gets its best event first, then ' : ''}best role-adjusted score wins · floor ${b.threshold} · max ${cfg.pick.capPerTopic} per topic per area · max ${cfg.pick.capPerCompany} per company${b.multi ? ` · events that span 2 industries get +${cfg.pick.crossAreaBoost}; the same story in two markets is merged but not boosted` : ''}</td></tr></table>
       ${b.multi ? `<br><table><tr><th>Area</th><th>Companies</th><th>Fetched</th><th>Hard rules</th><th>Noise</th><th>Events</th><th>In brief</th><th>Analysis</th></tr>
         ${b.perArea.map(a => `<tr><td><b>${esc(a.area)}</b></td><td>${esc(a.companies.join(', ') || 'all')}</td><td>${a.counts.fetched}</td><td>${a.counts.afterHard}</td><td>${a.counts.afterNoise}</td><td>${a.counts.events}</td><td>${a.picked}</td><td>${a.cached ? pill('reused (cached slice)', 'g') : 'fresh'}</td></tr>`).join('')}</table>
-        <p class="meta">Company and competitor news is tracked globally (your companies matter whichever market you pick), so it is tagged by industry only; markets scope regulation, geopolitics and industry news. Each area is fetched and filtered once, then cached for 2 hours, so any brief that includes it reuses the work. Events that appear in two areas are merged into one item.</p>` : ''}
+        <p class="meta">Company and competitor news is tracked globally (tracked companies matter whichever market is picked), so it is tagged by industry only; markets scope regulation, geopolitics and industry news. Each area is fetched and filtered once, then cached for 2 hours, so any brief that includes it reuses the work. Events that appear in two areas are merged into one item.</p>` : ''}
 
       <h2 class="sec">Materiality check</h2>
       ${(() => { const m = b.materiality; if (!m) return '';
         return `<div class="panel mat">
           <div class="mat-head"><div><div class="mat-num">${m.cleared}<span>/${m.total}</span></div><div class="meta">items clear the bar</div></div>
-            <div><b>Today's brief: ${m.total} items, ${m.cleared} clear the materiality bar.</b><div class="meta" style="margin-top:4px">Material = could change a decision this week. Bar: importance score ≥ ${m.bar}. The brief always fills its slots with the best news available; this check shows which items are strong and which only filled a slot.</div></div></div>
+            <div><b>Today's brief: ${m.total} items, ${m.cleared} clear the materiality bar.</b><div class="meta" style="margin-top:4px">Material = could change a decision this week. Bar: importance score ≥ ${m.bar}. Items that clear the bar are shown as full stories with a "why it matters" line. Items below it are moved to a compact "Below the bar" list, never padded into the brief, and get no AI-written line.</div></div></div>
           <table style="margin-top:14px"><tr><th></th><th>Item</th><th>Area</th><th>Score</th></tr>
           ${b.items.map(i => `<tr><td>${i.material ? '<span class="ok">✓</span>' : '<span class="no">✗</span>'}</td><td>${esc(i.headline)}</td><td>${esc((i.areas || []).join(', '))}</td><td><b>${i.score}</b>${bar(i.score)}</td></tr>`).join('')}</table>
           ${m.closestMiss ? `<p style="margin:14px 0 0"><b>Closest miss:</b> ${esc(m.closestMiss.headline)} <span class="meta">(${esc(m.closestMiss.reason)})</span></p>` : '<p class="meta" style="margin:14px 0 0">Every item in today\'s brief clears the bar.</p>'}
@@ -72,11 +72,11 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
       ${(b.sourcesLog || []).map(s => `<tr>${b.multi ? `<td>${esc(s.area)}</td>` : ''}<td>${esc(s.type)}</td><td>${esc(TOPIC[s.bucket] || s.bucket)}</td><td>${esc(s.query)} ${s.byLLM ? pill('written by LLM') : ''}</td><td>${s.ok ? s.count : pill('failed: ' + (s.error || ''), 'r')}</td></tr>`).join('')}</table>
 
       <h2 class="sec">3. Score breakdown (top events)</h2>
-      <p class="meta">Score = ${Object.entries(cfg.weights).map(([k, w]) => `${w} × ${k}`).join(' + ')}. Single-source tier-2 items ×0.9; unrated (tier-3) outlets ×0.75–0.85; opinion pieces ×0.85.</p>
-      <div style="overflow:auto"><table><tr><th>Event</th><th>Area</th><th>Topic</th><th>Score</th>${Object.keys(cfg.weights).map(k => `<th>${k}</th>`).join('')}<th>Trust (back end)</th><th>Result</th></tr>
+      <p class="meta">Score = ${Object.entries(cfg.weights).map(([k, w]) => `${w} × ${k}`).join(' + ')}. Single-source tier-2 items ×0.9; unrated (tier-3) outlets ×0.75–0.85; opinion pieces ×0.85. Then role ranking: score × (0.8 + 0.4 × role fit), where role fit = share of the role's topic words the story hits (max 1). Same news, different order per role.</p>
+      <div style="overflow:auto"><table><tr><th>Event</th><th>Area</th><th>Topic</th><th>Score</th><th>Role fit</th>${Object.keys(cfg.weights).map(k => `<th>${k}</th>`).join('')}<th>Trust (back end)</th><th>Result</th></tr>
       ${(b.topScored || []).map(e => {
         const picked = b.items.some(i => i.id === e.id);
-        return `<tr><td>${esc(e.title)}<div class="meta">${e.outlets} outlet(s)</div></td><td>${esc((e.areas || []).join(', '))}${e.crossBoost ? `<div class="meta">+${e.crossBoost} seen in ${e.areas.length} areas</div>` : ''}</td><td>${esc(TOPIC[e.bucket])}</td><td><b>${e.score}</b></td>
+        return `<tr><td>${esc(e.title)}<div class="meta">${e.outlets} outlet(s)</div></td><td>${esc((e.areas || []).join(', '))}${e.crossBoost ? `<div class="meta">+${e.crossBoost} seen in ${e.areas.length} areas</div>` : ''}</td><td>${esc(TOPIC[e.bucket])}</td><td><b>${e.score}</b></td><td>${e.roleFit ?? ''}${e.roleScore ? `<div class="meta">→ ${e.roleScore}</div>` : ''}</td>
         ${Object.keys(cfg.weights).map(k => `<td>${e.parts[k]}${bar(e.parts[k])}</td>`).join('')}
         <td>${pill(e.trust.label, e.trust.label === 'single-source' ? '' : 'g')}<div class="meta">tier ${e.trust.sourceTier} · ${e.trust.corroboration} source(s)${e.trust.primaryDocument ? ' · primary doc' : ''} · ${e.trust.factVsOpinion}</div></td>
         <td>${picked ? pill('picked', 'g') : pill(e.result || 'not picked')}</td></tr>`;
@@ -96,6 +96,9 @@ const bar = v => `<div class="bar-s"><i style="width:${Math.round(v * 100)}%"></
     <h2 class="sec">Rules and weights</h2>
     <table><tr><th>Setting</th><th>Value</th></tr>
       <tr><td>Importance weights</td><td>${Object.entries(cfg.weights).map(([k, w]) => pill(k + ' ' + w)).join(' ')}</td></tr>
+      <tr><td>Role ranking</td><td>${Object.entries(cfg.roleTerms || {}).map(([r, t]) => `<div><b>${esc(r)}:</b> <span class="meta">${t.map(esc).join(', ')}</span></div>`).join('')}</td></tr>
+      <tr><td>Guardrails</td><td><div><b>Input:</b> blocked low-quality sources; crime/local-incident filter (unless a tracked company is the subject); a person's nationality ("US-based") never tags a story's market.</div><div><b>Selection:</b> max ${cfg.pick.capPerCompany} items per company; near-duplicate guard; items below the materiality bar are not padded into the brief.</div><div><b>Generation:</b> facts only from the sources; each company's real profile is given to the model, which may not claim exposures the profile lacks; lines name the company ("For HDFC Bank:"), never "you"; generic or second-person lines are dropped; no line is better than a weak one; no AI-written overview.</div><div><b>Output check:</b> every number in a summary must appear in the sources, otherwise it is removed.</div></td></tr>
+      <tr><td>Company profiles</td><td>${Object.entries(cfg.companyProfiles || {}).map(([c, p]) => `<div><b>${esc(c)}:</b> <span class="meta">${esc(p)}</span></div>`).join('')}</td></tr>
       <tr><td>Freshness</td><td>News ≤ ${cfg.pick.freshnessHours}h · official releases ≤ ${cfg.pick.officialFreshnessHours}h</td></tr>
       <tr><td>Thresholds</td><td>Floor ${cfg.pick.minScore} (never fills a slot below this) · materiality bar ${cfg.pick.materialScore}</td></tr>
       <tr><td>Selection limits</td><td>Up to ${cfg.selectLimits.industries} industries × ${cfg.selectLimits.markets} markets (max 4 areas) · up to ${cfg.selectLimits.companies} companies · items: ${Object.entries(cfg.pick.itemsByAreas).map(([a, n]) => `${a} area${a > 1 ? 's' : ''} → ${n}`).join(', ')}</td></tr>

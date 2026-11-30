@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const TOPIC = { company: 'Your company', competitors: 'Competitors', regulation: 'Regulation', geopolitics: 'Geopolitics', industry: 'Industry' };
+const TOPIC = { company: 'Tracked company', competitors: 'Competitors', regulation: 'Regulation', geopolitics: 'Geopolitics', industry: 'Industry' };
 const TOPIC_COLOR = { company: 'var(--co)', competitors: 'var(--comp)', regulation: 'var(--reg)', geopolitics: 'var(--geo)', industry: 'var(--ind)' };
 let cfg, current = null, areaFilter = null;
 const sel = { industries: [], markets: [], companies: [] };
@@ -151,7 +151,7 @@ function itemHtml(it, b, minor) {
     <summary>
       <span class="topic"><i style="background:${TOPIC_COLOR[it.bucket]}"></i>${esc(TOPIC[it.bucket] || it.bucket)}, ${favs}${basis}, ${ago(it.published)}${tags.map(t => `<b class="tag">${esc(t)}</b>`).join('')}</span>
       <h3 class="headline">${esc(it.headline)}</h3>
-      <p class="why">${hiNum(esc(it.why_it_matters))}</p>
+      ${it.why_it_matters ? `<p class="why">${hiNum(esc(it.why_it_matters))}</p>` : ''}
       <span class="more" aria-hidden="true">+</span>
     </summary>
     <div class="detail">
@@ -177,10 +177,10 @@ function glanceHtml(b) {
 const canSpeak = 'speechSynthesis' in window;
 let speaking = false;
 function script(b) {
-  const parts = [`Your First Read for ${b.dateLabel}. ${b.items.length} stories that matter, from ${b.counts.fetched} articles.`];
-  if (!b.multi && b.overview) parts.push(b.overview);
-  b.items.forEach((it, i) => parts.push({ id: it.id, text: `${i === 0 ? 'First' : i === b.items.length - 1 ? 'And finally' : 'Next'}. ${it.headline}. ${it.why_it_matters}` }));
-  parts.push('That is your brief.');
+  const strong = b.items.filter(it => it.material !== false);
+  const parts = [`First Read for ${b.dateLabel}. ${strong.length} ${strong.length === 1 ? 'story clears' : 'stories clear'} the bar, from ${b.counts.fetched} articles.`];
+  strong.forEach((it, i) => parts.push({ id: it.id, text: `${i === 0 ? 'First' : i === strong.length - 1 ? 'And finally' : 'Next'}. ${it.headline}. ${it.why_it_matters || ''}` }));
+  parts.push('That is the brief.');
   return parts.map(p => (typeof p === 'string' ? { text: p } : p));
 }
 const listenMinutes = b => Math.max(1, Math.round(script(b).reduce((n, p) => n + p.text.split(/\s+/).length, 0) / 155));
@@ -218,25 +218,28 @@ function render(b) {
     drawForm();
   }
   const items = areaFilter ? b.items.filter(it => it.areas.includes(areaFilter)) : b.items;
-  const top = areaFilter ? items : items.slice(0, 3), rest = areaFilter ? [] : items.slice(3);
-  const n = b.quiet ? 0 : b.items.length;
+  // Guardrail: items below the materiality bar are not shown as full stories; they go to a compact "Below the bar" list.
+  const strong = items.filter(it => it.material !== false), weak = items.filter(it => it.material === false);
+  const top = areaFilter ? strong : strong.slice(0, 3), rest = areaFilter ? [] : strong.slice(3);
+  const n = b.quiet ? 0 : b.items.filter(it => it.material !== false).length;
   const listenLabel = `<span class="play">▶</span>Listen`;
-  let html = `<div class="dateline"><span>${esc(b.dateLabel)}. ${esc(b.input.role)} brief.<br><span class="hero-line"><b class="cnt">${Number(b.counts.fetched).toLocaleString('en-IN')}</b> articles read<span class="arrow">→</span><b class="cnt">${n}</b> ${n === 1 ? 'matters' : 'matter'} to you · About ${b.readMinutes} min</span></span>
+  let html = `<div class="dateline"><span>${esc(b.dateLabel)}. ${esc(b.input.role)} brief.<br><span class="hero-line"><b class="cnt">${Number(b.counts.fetched).toLocaleString('en-IN')}</b> articles read<span class="arrow">→</span><b class="cnt">${n}</b> cleared the bar for a ${esc(b.input.role)} · About ${b.readMinutes} min</span></span>
     <div class="tools">${canSpeak && n ? `<button type="button" class="tool" id="listenBtn" data-label='${listenLabel}'>${listenLabel}</button>` : ''}<button type="button" class="tool" id="mailBtn">Email me this</button></div></div>
     <form class="mailbox" id="mailbox" hidden><input type="email" id="mailTo" placeholder="you@company.com" required><button class="tool" type="submit" id="mailSend">Send</button><span id="mailMsg"></span></form>`;
   if (b.backupReason) html += `<p class="note">${esc(b.backupReason)}</p>`;
   if (b.models?.summary?.startsWith('backup')) html += `<p class="note">The AI models were unavailable, so this brief uses the original headlines.</p>`;
 
   if (b.multi) html += glanceHtml(b);
-  else html += `<h1 class="big">The big picture</h1><p class="overview">${esc(b.overview || '')}</p>
-    <p class="provenance"><a href="/hood.html?id=${b.id}">See how these stories were chosen</a></p>`;
+  else html += `<p class="provenance"><a href="/hood.html?id=${b.id}">See how these stories were chosen</a></p>`;
 
   if (b.quiet) {
     const m = b.closestMiss;
     if (m && m.headline) html += `<h2 class="group">The closest call</h2><ul class="items">${itemHtml(m, b, false)}</ul>`;
   } else {
-    html += `<h2 class="group">${areaFilter ? esc(areaFilter) : 'Needs your attention'}</h2><ul class="items">${top.map(it => itemHtml(it, b, false)).join('')}</ul>`;
+    if (top.length) html += `<h2 class="group">${areaFilter ? esc(areaFilter) : 'Needs attention'}</h2><ul class="items">${top.map(it => itemHtml(it, b, false)).join('')}</ul>`;
+    else html += `<h2 class="group">Nothing material today</h2><p class="note">No story cleared the materiality bar (could change a decision this week). The nearest ones are below.</p>`;
     if (rest.length) html += `<h2 class="group">Also on the radar</h2><ul class="items">${rest.map(it => itemHtml(it, b, true)).join('')}</ul>`;
+    if (weak.length) html += `<h2 class="group">Below the bar</h2><p class="provenance">Shortlisted, but not strong enough to change a decision this week. Shown for completeness, not padded into the brief.</p><ul class="items">${weak.map(it => itemHtml(it, b, true)).join('')}</ul>`;
   }
   html += `<div class="closing">${fbHtml(b.id, 'brief', '<span style="color:var(--ink2)">Was this brief useful?</span>')}</div>`;
   $('#brief').innerHTML = html; $('#brief').hidden = false;
