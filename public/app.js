@@ -249,16 +249,17 @@ function render(b) {
   const mb = $('#mailBtn');
   mb.onclick = () => { $('#mailbox').hidden = !$('#mailbox').hidden; if (!$('#mailbox').hidden) $('#mailTo').focus(); };
   $('#mailTo').value = localStorage.getItem('fr-mail') || '';
+  $('#mailTo').oninput = () => { const sb = $('#mailSend'); if (sb.classList.contains('sent')) { sb.classList.remove('sent'); sb.textContent = 'Send'; } };
   $('#mailbox').onsubmit = async e => {
     e.preventDefault();
     const email = $('#mailTo').value.trim(); localStorage.setItem('fr-mail', email);
-    $('#mailMsg').textContent = ''; $('#mailSend').disabled = true; $('#mailSend').textContent = 'Sending…';
+    $('#mailMsg').textContent = ''; $('#mailSend').classList.remove('sent'); $('#mailSend').disabled = true; $('#mailSend').textContent = 'Sending…';
     const r = await fetch('/api/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, email }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
-    $('#mailSend').disabled = false; $('#mailSend').textContent = 'Send again';
+    $('#mailSend').disabled = false; $('#mailSend').textContent = 'Send';
     if (r && r.ok) {
       mb.classList.add('sent'); mb.innerHTML = `<span class="tick">✓</span>Sent to ${esc(email)}`; mb.title = 'Click to send again';
-      $('#mailbox').hidden = true;
+      $('#mailSend').classList.add('sent'); $('#mailSend').innerHTML = '<span class="tick">✓</span> Sent';
     } else {
       mb.classList.remove('sent'); $('#mailMsg').textContent = j.error || 'Could not send. Try again.';
     }

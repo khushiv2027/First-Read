@@ -209,3 +209,11 @@ html[data-theme=light]{color-scheme:light}
 [data-theme=light] .tools .tool:hover{background:#000}
 [data-theme=light] .tools .tool.on,[data-theme=light] .tools #mailBtn.sent{color:#fff}
 [data-theme=light] .tools .tool .eq i{background:#fff}
+/* Send button in the email box: filled like the other buttons; green with a tick once sent */
+#mailSend{background:var(--ink);color:#0b0b0c;border:0;font-weight:600;padding:9px 18px}
+#mailSend:hover{background:#fff}
+#mailSend:disabled{opacity:.6;cursor:wait}
+#mailSend.sent{background:var(--co);color:#0b0b0c;opacity:1;cursor:default}
+[data-theme=light] #mailSend{color:#fff}
+[data-theme=light] #mailSend:hover{background:#000}
+[data-theme=light] #mailSend.sent{color:#fff}
