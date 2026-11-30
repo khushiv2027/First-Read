@@ -19,25 +19,30 @@
 
 <main class="col">
   <section class="ask">
+    <div class="hero"><canvas id="heroCv" aria-hidden="true"></canvas><p class="hero-cap">Hundreds of articles in. The few that matter to your role, out.</p></div>
     <p class="greet" id="greet">Good morning.</p>
     <h1 class="ask-title">What should we brief you on?</h1>
     <form id="form" class="fields" autocomplete="off">
-      <label class="field"><span>Your role</span><select id="role"></select></label>
-      <div class="field"><span>Industry</span><div class="dd" data-g="industries"></div></div>
-      <div class="field"><span>Market</span><div class="dd" data-g="markets"></div></div>
-      <div class="field"><span>Company to track</span><div class="dd" data-g="companies"></div></div>
+      <label class="field"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Your role</span><select id="role"></select></label>
+      <div class="field"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Industry</span><div class="dd" data-g="industries"></div></div>
+      <div class="field"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Market</span><div class="dd" data-g="markets"></div></div>
+      <div class="field"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>Company to track</span><div class="dd" data-g="companies"></div></div>
       <div class="covers" id="covers" aria-live="polite"></div>
       <div class="actions">
         <button class="primary" id="go" type="submit">Prepare my brief</button>
       </div>
     </form>
-    <div id="status" class="status" hidden><span class="pulse"></span><span id="stepText">Starting…</span></div>
+    <div id="status" class="status" hidden>
+      <ol class="stages" id="stages"><li data-s="read">Read</li><li data-s="filter">Filter</li><li data-s="write">Summarise</li><li data-s="tailor">Tailor</li></ol>
+      <p class="status-line"><span class="pulse"></span><span id="stepText">Starting…</span></p>
+    </div>
     <p id="err" class="err" hidden></p>
   </section>
 
   <article id="brief" hidden></article>
 </main>
 <footer class="col fine">AI-written from headlines and snippets. Check the source before acting.</footer>
+<script src="/hero.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

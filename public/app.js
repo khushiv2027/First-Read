@@ -5,6 +5,24 @@ const TOPIC_COLOR = { company: 'var(--co)', competitors: 'var(--comp)', regulati
 let cfg, current = null, areaFilter = null;
 const sel = { industries: [], markets: [], companies: [] };
 
+// Small line icons (inline SVG, no library). Markets other than Global get a two-letter badge.
+const SVG = {
+  AI: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
+  'Fintech/Banking': '<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18"/>',
+  Semiconductors: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  Global: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  company: '<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/>',
+  all: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  role: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+};
+const CC = { India: 'IN', US: 'US', EU: 'EU' };
+const svg = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${SVG[k]}</svg>`;
+function iconFor(g, v) {
+  if (g === 'markets') return CC[v] ? `<b class="cc" aria-hidden="true">${CC[v]}</b>` : svg('Global');
+  if (g === 'industries') return SVG[v] ? svg(v) : '';
+  if (g === 'role') return svg('role');
+  return svg(v === '__all' ? 'all' : 'company');
+}
 const opt = (v, label = v) => `<option value="${esc(v)}">${esc(label)}</option>`;
 
 // ---------- the form: multi-select dropdowns + a "Your brief covers" strip ----------
@@ -29,11 +47,11 @@ function drawForm() {
         const on = o === ALL ? !sel.companies.length : sel[g].includes(o);
         // Global swaps with the countries, so it never counts against the limit.
         const off = !on && full && o !== ALL && o !== 'Global' && !sel[g].includes('Global');
-        return `<label class="dd-opt${off ? ' off' : ''}${o === ALL || o === 'Global' ? ' sep' : ''}"><input type="checkbox" data-v="${esc(o)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span>${esc(LABEL[o] || o)}</span></label>`;
+        return `<label class="dd-opt${off ? ' off' : ''}${o === ALL || o === 'Global' ? ' sep' : ''}"><input type="checkbox" data-v="${esc(o)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${iconFor(g, o)}<span>${esc(LABEL[o] || o)}</span></label>`;
       }).join('')}<div class="dd-note">Up to ${max} ${NOUN[g]}${g === 'companies' ? ' (optional)' : ''}</div></div>`;
   });
-  const pills = [...sel.industries, ...sel.markets, ...sel.companies];
-  $('#covers').innerHTML = `<span class="covers-l">Your brief covers</span>${pills.map(p => `<span class="cpill">${esc(p)}</span>`).join('')}`;
+  const pills = [['role', $('#role').value], ...sel.industries.map(v => ['industries', v]), ...sel.markets.map(v => ['markets', v]), ...(sel.companies.length ? sel.companies.map(v => ['companies', v]) : [['companies', '__all']])];
+  $('#covers').innerHTML = `<span class="covers-l">Your brief covers</span>${pills.filter(p => p[1]).map(([g, v]) => `<span class="cpill">${iconFor(g, v)}${esc(v === '__all' ? 'All companies' : v)}</span>`).join('')}`;
 }
 const closeAll = except => document.querySelectorAll('.dd.open').forEach(d => { if (d !== except) { d.classList.remove('open'); d.querySelector('.dd-panel').hidden = true; d.querySelector('.dd-btn').setAttribute('aria-expanded', 'false'); } });
 document.addEventListener('click', e => {
@@ -66,6 +84,7 @@ async function init() {
   $('#greet').textContent = h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.';
   cfg = await fetch('/api/config').then(r => r.json());
   $('#role').innerHTML = cfg.roles.map(r => opt(r)).join('');
+  $('#role').addEventListener('change', drawForm);
   // First visit: CEO · Fintech/Banking · Global · All companies. Returning visitors get their last choice.
   const DEFAULT = { role: 'CEO', industries: ['Fintech/Banking'], markets: ['Global'], companies: [] };
   const saved = JSON.parse(localStorage.getItem('fr-form3') || 'null') || DEFAULT;
@@ -89,7 +108,14 @@ async function init() {
 
 const STEP_TEXT = { 'Fetching live sources': 'Reading today\'s news', Filtering: 'Filtering', 'Checking earlier coverage': 'Checking how these stories developed', Summarising: 'Writing summaries', 'Using today': 'Using today\'s analysis' };
 let fetchedLine = '';
+const STAGE = n => /^(Fetching|Using)/.test(n) ? 'read' : n.startsWith('Filtering') ? 'filter' : /^(Checking|Summarising)/.test(n) ? 'write' : n.startsWith('Personalising') ? 'tailor' : null;
+function setStage(s) {
+  const li = [...document.querySelectorAll('#stages li')], k = li.findIndex(x => x.dataset.s === s);
+  if (k < 0) return;
+  li.forEach((x, i) => { x.classList.toggle('done', i < k); x.classList.toggle('on', i === k); });
+}
 function progress(name) {
+  if (STAGE(name)) setStage(STAGE(name));
   const k = Object.keys(STEP_TEXT).find(x => name.startsWith(x));
   const t = k ? STEP_TEXT[k] : name.startsWith('Personalising') ? `Tailoring it for a ${$('#role').value}` : name;
   $('#stepText').textContent = (fetchedLine ? fetchedLine + ' · ' : '') + t + '…';
@@ -101,6 +127,7 @@ $('#form').addEventListener('submit', async ev => {
   localStorage.setItem('fr-form3', JSON.stringify(body));
   closeAll(); $('#go').disabled = true; $('#err').hidden = true;
   fetchedLine = ''; $('#status').hidden = false; $('#stepText').textContent = 'Starting…'; stopListening();
+  document.querySelectorAll('#stages li').forEach(x => x.classList.remove('done', 'on')); setStage('read'); window.frHero?.busy(true);
   try {
     const r = await fetch('/api/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!(r.headers.get('content-type') || '').includes('ndjson')) {
@@ -127,7 +154,7 @@ $('#form').addEventListener('submit', async ev => {
   } catch (e) {
     $('#err').textContent = e.message; $('#err').hidden = false;
   } finally {
-    $('#go').disabled = false; $('#status').hidden = true;
+    $('#go').disabled = false; $('#status').hidden = true; window.frHero?.busy(false);
   }
 });
 
@@ -137,6 +164,12 @@ const fbHtml = (b, i, label = '') => `<div class="fb" data-b="${b}" data-i="${i}
 // Bold money, percentages and big numbers so the key figure jumps out (text is already escaped).
 const hiNum = t => t.replace(/(?:₹|\$|€|£|Rs\.?\s?|US\$)\s?\d[\d,.]*(?:\s?(?:crore|lakh|billion|million|trillion|bn|mn|cr))?|\d[\d,.]*\s?(?:%|per cent|percent|bps|basis points)|\d[\d,.]*\s(?:crore|lakh|billion|million|trillion)|\d{1,3}(?:,\d{2,3})+/gi, m => `<b class="num">${m}</b>`);
 
+// Signal strength: five small bars for the item's score; green when it clears the materiality bar. Numbers only in the tooltip.
+function sigHtml(it, b) {
+  const n = Math.max(1, Math.min(5, Math.round((it.score || 0) * 5))), ok = it.material !== false;
+  const bar = b.materiality?.bar ?? 0.55, word = n >= 4 ? 'Strong' : n === 3 ? 'Solid' : 'Weak';
+  return `<span class="sig${ok ? ' ok' : ''}" title="${word} signal: score ${it.score} vs bar ${bar}" aria-label="${word} signal">${[1, 2, 3, 4, 5].map(k => `<i${k <= n ? ' class="f"' : ''}></i>`).join('')}</span>`;
+}
 function itemHtml(it, b, minor) {
   const outlets = new Set(it.sources.map(s => s.source)).size;
   const basis = it.trust.primaryDocument ? 'official source' : outlets > 1 ? `${outlets} outlets` : `reported by ${esc(it.sources[0]?.source)}`;
@@ -149,7 +182,7 @@ function itemHtml(it, b, minor) {
   const favs = doms.length ? `<span class="favs">${doms.map(s => `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(s.domain)}&sz=64" alt="" title="${esc(s.source)}" loading="lazy" onerror="this.remove()">`).join('')}</span>` : '';
   return `<li class="item${minor ? ' minor' : ''}" id="it-${it.id}"><details>
     <summary>
-      <span class="topic"><i style="background:${TOPIC_COLOR[it.bucket]}"></i>${esc(TOPIC[it.bucket] || it.bucket)}, ${favs}${basis}, ${ago(it.published)}${tags.map(t => `<b class="tag">${esc(t)}</b>`).join('')}</span>
+      <span class="topic">${sigHtml(it, b)}<i style="background:${TOPIC_COLOR[it.bucket]}"></i>${esc(TOPIC[it.bucket] || it.bucket)}, ${favs}${basis}, ${ago(it.published)}${tags.map(t => `<b class="tag">${esc(t)}</b>`).join('')}</span>
       <h3 class="headline">${esc(it.headline)}</h3>
       ${it.why_it_matters ? `<p class="why">${hiNum(esc(it.why_it_matters))}</p>` : ''}
       <span class="more" aria-hidden="true">+</span>
@@ -168,7 +201,7 @@ function itemHtml(it, b, minor) {
 
 function glanceHtml(b) {
   return `<h1 class="big">At a glance</h1><ul class="glance">${b.glance.map(g => g.headline
-    ? `<li><button type="button" class="gl${areaFilter === g.area ? ' on' : ''}" data-area="${esc(g.area)}"><span class="ga">${esc(g.area)}</span><span class="gh">${esc(g.headline)}</span><span class="gc">${g.count} item${g.count > 1 ? 's' : ''}</span></button></li>`
+    ? `<li><button type="button" class="gl${areaFilter === g.area ? ' on' : ''}" data-area="${esc(g.area)}"><span class="ga">${iconFor('industries', g.area.split(' · ')[0])}${esc(g.area)}</span><span class="gh">${esc(g.headline)}</span><span class="gc">${g.count} item${g.count > 1 ? 's' : ''}</span></button></li>`
     : `<li><div class="gl quiet"><span class="ga">${esc(g.area)}</span><span class="gh">Nothing material today</span></div></li>`).join('')}</ul>
     <p class="provenance">${areaFilter ? `Showing ${esc(areaFilter)} only. <a href="#" id="clearArea">Show the full brief</a>` : `Tap an area to see just its items.`} <a href="/hood.html?id=${b.id}">See how they were chosen</a></p>`;
 }
