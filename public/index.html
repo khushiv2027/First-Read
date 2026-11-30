@@ -8,11 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fr-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<script src="/theme.js"></script>
 </head>
 <body>
 <header class="top"><div class="col top-in">
   <a class="brand" href="/"><span class="mark"><i></i><i></i><i></i><i></i></span>first read</a>
-  <nav class="nav"><a id="hoodLink" href="/hood.html">How it works</a></nav>
+  <nav class="nav"><a id="hoodLink" href="/hood.html">How it works</a><button type="button" class="theme-t" id="themeT">☀</button></nav>
 </div></header>
 
 <main class="col">
@@ -29,7 +31,7 @@
         <button class="primary" id="go" type="submit">Prepare my brief</button>
       </div>
     </form>
-    <div id="status" class="status" hidden><div class="lf-head"><span class="pulse"></span><span id="stepText">Starting</span></div><div class="lf" id="lf"></div></div>
+    <div id="status" class="status" hidden><span class="pulse"></span><span id="stepText">Starting…</span></div>
     <p id="err" class="err" hidden></p>
   </section>
 

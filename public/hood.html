@@ -13,9 +13,11 @@
 .strict{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.strict ol{margin:8px 0 0;padding-left:20px}.strict li{margin:0 0 10px}
 .quietday{font-family:var(--serif);font-size:22px;margin-bottom:4px}
 </style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fr-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<script src="/theme.js"></script>
 </head>
 <body>
-<header class="top"><div class="col wide top-in"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i><i></i></span>first read</a><nav class="nav"><a href="/">Back to the brief</a></nav></div></header>
+<header class="top"><div class="col wide top-in"><a class="brand" href="/"><span class="mark"><i></i><i></i><i></i><i></i></span>first read</a><nav class="nav"><a href="/">Back to the brief</a><button type="button" class="theme-t" id="themeT">☀</button></nav></div></header>
 <div class="col wide">
   <h1 class="page">How it works</h1><p class="lede">How this brief was made: every search, filter, score and prompt, read live from the server.</p>
   <div id="root"><p class="meta">Loading…</p></div>

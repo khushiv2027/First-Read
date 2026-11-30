@@ -66,9 +66,9 @@ async function init() {
   $('#greet').textContent = h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.';
   cfg = await fetch('/api/config').then(r => r.json());
   $('#role').innerHTML = cfg.roles.map(r => opt(r)).join('');
-  // First visit: a pre-filled multi-area example (about 900 articles in the funnel). Returning visitors get their last choice.
-  const DEFAULT = { role: 'CEO', industries: ['AI', 'Fintech/Banking'], markets: ['India', 'US'], companies: ['Infosys', 'HDFC Bank'] };
-  const saved = JSON.parse(localStorage.getItem('fr-form2') || 'null') || DEFAULT;
+  // First visit: CEO · AI · Global · All companies. Returning visitors get their last choice.
+  const DEFAULT = { role: 'CEO', industries: ['AI'], markets: ['Global'], companies: [] };
+  const saved = JSON.parse(localStorage.getItem('fr-form3') || 'null') || DEFAULT;
   $('#role').value = cfg.roles.includes(saved.role) ? saved.role : DEFAULT.role;
   sel.industries = (saved.industries || []).filter(i => cfg.industries[i]).slice(0, 2);
   sel.markets = (saved.markets || []).filter(m => cfg.markets.includes(m)).slice(0, 2);
@@ -87,37 +87,20 @@ async function init() {
   if (last) render(JSON.parse(last));
 }
 
-const FUNNEL = [['fetched', 'Articles read'], ['afterHard', 'Passed source and freshness rules'], ['afterNoise', 'After removing ads, PR and noise'], ['events', 'Distinct stories'], ['picked', 'Picked for you']];
 const STEP_TEXT = { 'Fetching live sources': 'Reading today\'s news', Filtering: 'Filtering', 'Checking earlier coverage': 'Checking how these stories developed', Summarising: 'Writing summaries', 'Using today': 'Using today\'s analysis' };
+let fetchedLine = '';
 function progress(name) {
-  const k = Object.keys(STEP_TEXT).find(s => name.startsWith(s));
-  $('#stepText').textContent = k ? STEP_TEXT[k] : name.startsWith('Personalising') ? `Tailoring it for a ${$('#role').value}` : name;
-}
-function resetFunnel() {
-  $('#lf').innerHTML = FUNNEL.map(([k, l]) => `<div class="lf-row" data-k="${k}"><span class="lf-n">·</span><span class="lf-l">${l}</span><span class="lf-bar"><i></i></span></div>`).join('');
-}
-const countUp = (el, to, ms) => new Promise(res => {
-  const t0 = performance.now();
-  const tick = t => { const p = Math.min(1, (t - t0) / ms); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('en-IN'); p < 1 ? requestAnimationFrame(tick) : res(); };
-  requestAnimationFrame(tick);
-});
-async function showFunnel(c) {
-  const max = Math.log((c.fetched || 1) + 1);
-  for (const [k] of FUNNEL) {
-    const row = document.querySelector(`.lf-row[data-k="${k}"]`); if (!row) continue;
-    row.classList.add('on');
-    row.querySelector('.lf-bar i').style.width = `${Math.max(3, (Math.log((c[k] || 0) + 1) / max) * 100)}%`;
-    await countUp(row.querySelector('.lf-n'), c[k] || 0, k === 'fetched' ? 700 : 380);
-  }
+  const k = Object.keys(STEP_TEXT).find(x => name.startsWith(x));
+  const t = k ? STEP_TEXT[k] : name.startsWith('Personalising') ? `Tailoring it for a ${$('#role').value}` : name;
+  $('#stepText').textContent = (fetchedLine ? fetchedLine + ' · ' : '') + t + '…';
 }
 
 $('#form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const body = { role: $('#role').value, industries: sel.industries, markets: sel.markets, companies: sel.companies };
-  localStorage.setItem('fr-form2', JSON.stringify(body));
+  localStorage.setItem('fr-form3', JSON.stringify(body));
   closeAll(); $('#go').disabled = true; $('#err').hidden = true;
-  resetFunnel(); $('#status').hidden = false; $('#stepText').textContent = 'Starting'; stopListening();
-  let funnelShown = Promise.resolve();
+  fetchedLine = ''; $('#status').hidden = false; $('#stepText').textContent = 'Starting…'; stopListening();
   try {
     const r = await fetch('/api/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!(r.headers.get('content-type') || '').includes('ndjson')) {
@@ -135,9 +118,9 @@ $('#form').addEventListener('submit', async ev => {
         if (!line) continue;
         const msg = JSON.parse(line);
         if (msg.type === 'step') progress(msg.name);
-        else if (msg.type === 'funnel') funnelShown = showFunnel(msg.counts);
+        else if (msg.type === 'funnel') { fetchedLine = `Fetched ${Number(msg.counts.fetched).toLocaleString('en-IN')} articles`; $('#stepText').textContent = fetchedLine + ' · Filtering…'; }
         else if (msg.type === 'error') throw new Error(msg.message);
-        else if (msg.type === 'done') { await funnelShown; await new Promise(r => setTimeout(r, 350)); sessionStorage.setItem('fr-last2', JSON.stringify(msg.brief)); areaFilter = null; history.replaceState(null, '', '/'); render(msg.brief); done = true; }
+        else if (msg.type === 'done') { sessionStorage.setItem('fr-last2', JSON.stringify(msg.brief)); areaFilter = null; history.replaceState(null, '', '/'); render(msg.brief); done = true; }
       }
     }
     if (!done) throw new Error('The connection closed before the brief was ready. Try again.');
@@ -156,21 +139,20 @@ const hiNum = t => t.replace(/(?:₹|\$|€|£|Rs\.?\s?|US\$)\s?\d[\d,.]*(?:\s?(
 
 function itemHtml(it, b, minor) {
   const outlets = new Set(it.sources.map(s => s.source)).size;
+  const basis = it.trust.primaryDocument ? 'official source' : outlets > 1 ? `${outlets} outlets` : `reported by ${esc(it.sources[0]?.source)}`;
   const links = it.sources.slice(0, 4).map(s => `<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.source)}</a>`).join(', ');
   // Company and competitor news is tracked globally, so it is tagged by industry only; markets scope regulation, geopolitics and industry news.
   const global = ['company', 'competitors'].includes(it.bucket);
   const inGlobal = (it.areas[0] || '').endsWith('Global');
   const tags = [...(b.multi ? [global || inGlobal ? it.areas[0].split(' · ')[0] : it.areas[0]] : []), ...(inGlobal && it.country ? [it.country] : []), ...(it.companies || [])];
-  const doms = [...new Map(it.sources.filter(s => s.domain).map(s => [s.domain, s])).values()].slice(0, 5);
-  const favs = doms.map(s => `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(s.domain)}&sz=64" alt="" title="${esc(s.source)}" loading="lazy" onerror="this.remove()">`).join('');
-  const dots = Array.from({ length: 5 }, (_, i) => `<i class="${i < Math.min(5, outlets) ? 'f' : ''}"></i>`).join('');
-  const cov = it.trust.primaryDocument ? `<span class="cov off">Official source</span>` : `<span class="cov"><span class="dots" aria-hidden="true">${dots}</span>${outlets} outlet${outlets > 1 ? 's' : ''}</span>`;
-  return `<li class="item card${minor ? ' minor' : ''}" id="it-${it.id}" style="--c:${TOPIC_COLOR[it.bucket]}"><details>
+  const doms = [...new Map(it.sources.filter(s => s.domain).map(s => [s.domain, s])).values()].slice(0, 4);
+  const favs = doms.length ? `<span class="favs">${doms.map(s => `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(s.domain)}&sz=64" alt="" title="${esc(s.source)}" loading="lazy" onerror="this.remove()">`).join('')}</span>` : '';
+  return `<li class="item${minor ? ' minor' : ''}" id="it-${it.id}"><details>
     <summary>
-      <span class="topic"><i></i>${esc(TOPIC[it.bucket] || it.bucket)}<span class="dot-sep">·</span>${ago(it.published)}${tags.map(t => `<b class="tag">${esc(t)}</b>`).join('')}</span>
+      <span class="topic"><i style="background:${TOPIC_COLOR[it.bucket]}"></i>${esc(TOPIC[it.bucket] || it.bucket)}, ${favs}${basis}, ${ago(it.published)}${tags.map(t => `<b class="tag">${esc(t)}</b>`).join('')}</span>
       <h3 class="headline">${esc(it.headline)}</h3>
       <p class="why">${hiNum(esc(it.why_it_matters))}</p>
-      <span class="cardfoot">${cov}<span class="favs">${favs}</span><span class="more-l">Details</span></span>
+      <span class="more" aria-hidden="true">+</span>
     </summary>
     <div class="detail">
       <p>${hiNum(esc(it.what_happened))}</p>
@@ -185,50 +167,10 @@ function itemHtml(it, b, minor) {
 }
 
 function glanceHtml(b) {
-  return `<h2 class="sect">At a glance</h2><ul class="glance">${b.glance.map(g => g.headline
+  return `<h1 class="big">At a glance</h1><ul class="glance">${b.glance.map(g => g.headline
     ? `<li><button type="button" class="gl${areaFilter === g.area ? ' on' : ''}" data-area="${esc(g.area)}"><span class="ga">${esc(g.area)}</span><span class="gh">${esc(g.headline)}</span><span class="gc">${g.count} item${g.count > 1 ? 's' : ''}</span></button></li>`
     : `<li><div class="gl quiet"><span class="ga">${esc(g.area)}</span><span class="gh">Nothing material today</span></div></li>`).join('')}</ul>
     <p class="provenance">${areaFilter ? `Showing ${esc(areaFilter)} only. <a href="#" id="clearArea">Show the full brief</a>` : `Tap an area to see just its items.`} <a href="/hood.html?id=${b.id}">See how they were chosen</a></p>`;
-}
-
-// ---------- "Coming up": dates pulled from each item's watch line (no AI call) ----------
-const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-const MRE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
-const DATE_RE = new RegExp(`\\b(?:(\\d{1,2})(?:st|nd|rd|th)?\\s+${MRE}\\.?|${MRE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?)(?:,?\\s+(20\\d\\d))?\\b`, 'i');
-function firstDate(text) {
-  const m = DATE_RE.exec(text || ''); if (!m) return null;
-  const mon = MON[(m[2] || m[3]).slice(0, 3).toLowerCase()], day = +(m[1] || m[4]);
-  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let d = new Date(m[5] ? +m[5] : now.getFullYear(), mon, day);
-  if (!m[5] && d < today - 86400e3 * 30) d = new Date(now.getFullYear() + 1, mon, day);
-  return d >= today && d - today <= 120 * 86400e3 ? d : null;
-}
-function comingUp(b) {
-  return b.items.map(it => {
-    const d = firstDate(it.what_to_watch) || firstDate(it.what_happened);
-    return d && { d, it, note: it.what_to_watch || it.what_happened };
-  }).filter(Boolean).sort((x, y) => x.d - y.d).slice(0, 6);
-}
-function comingHtml(list) {
-  if (!list.length) return '';
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  return `<h2 class="sect">Coming up</h2><div class="coming">${list.map((c, i) => {
-    const days = Math.round((c.d - today) / 86400e3);
-    return `<div class="cu" data-item="${c.it.id}">
-      <div class="cu-date"><span class="cu-m">${c.d.toLocaleDateString('en-IN', { month: 'short' })}</span><span class="cu-d">${c.d.getDate()}</span><span class="cu-w">${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : c.d.toLocaleDateString('en-IN', { weekday: 'short' })}</span></div>
-      <div class="cu-body"><div class="cu-t">${esc(c.it.headline)}</div><button type="button" class="cu-cal" data-cal="${i}">+ Add to calendar</button></div></div>`;
-  }).join('')}</div>`;
-}
-function downloadIcs(c) {
-  const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  const next = new Date(c.d.getTime() + 86400e3);
-  const clean = t => String(t).replace(/[\;,]/g, m => '\\' + m).replace(/\n/g, ' ');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//First Read//EN', 'BEGIN:VEVENT', `UID:${c.it.id}-${ymd(c.d)}@first-read`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART;VALUE=DATE:${ymd(c.d)}`, `DTEND;VALUE=DATE:${ymd(next)}`,
-    `SUMMARY:${clean(c.it.headline)}`, `DESCRIPTION:${clean(c.note)} Source: ${clean(c.it.sources[0]?.link || '')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-  a.download = `first-read-${ymd(c.d)}.ics`; a.click();
 }
 
 // ---------- Listen: the browser's own voice reads the brief (no AI call, runs on the device) ----------
@@ -249,7 +191,7 @@ function pickVoice() {
 function stopListening() {
   if (!canSpeak) return;
   speaking = false; speechSynthesis.cancel();
-  document.querySelectorAll('.card.speaking').forEach(c => c.classList.remove('speaking'));
+  document.querySelectorAll('.item.speaking').forEach(c => c.classList.remove('speaking'));
   const btn = $('#listenBtn'); if (btn) { btn.classList.remove('on'); btn.innerHTML = btn.dataset.label; }
 }
 function startListening(b) {
@@ -259,7 +201,7 @@ function startListening(b) {
   parts.forEach((p, i) => {
     const u = new SpeechSynthesisUtterance(p.text);
     if (voice) u.voice = voice; u.rate = 1.02;
-    u.onstart = () => { document.querySelectorAll('.card.speaking').forEach(c => c.classList.remove('speaking')); if (p.id) { const c = document.getElementById('it-' + p.id); if (c) { c.classList.add('speaking'); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } };
+    u.onstart = () => { document.querySelectorAll('.item.speaking').forEach(c => c.classList.remove('speaking')); if (p.id) { const c = document.getElementById('it-' + p.id); if (c) { c.classList.add('speaking'); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } };
     if (i === parts.length - 1) u.onend = () => stopListening();
     speechSynthesis.speak(u);
   });
@@ -278,39 +220,29 @@ function render(b) {
   const items = areaFilter ? b.items.filter(it => it.areas.includes(areaFilter)) : b.items;
   const top = areaFilter ? items : items.slice(0, 3), rest = areaFilter ? [] : items.slice(3);
   const n = b.quiet ? 0 : b.items.length;
-  const listenLabel = `<span class="play">▶</span>Listen · ${listenMinutes(b)} min`;
-  let html = `<header class="hero">
-      <div class="hero-date">${esc(b.dateLabel)} · ${esc(b.input.role)} brief</div>
-      <div class="hero-num"><span class="hn">${Number(b.counts.fetched).toLocaleString('en-IN')}</span><span class="hl">articles read</span><span class="harrow" aria-hidden="true">→</span><span class="hn accent">${n}</span><span class="hl">${n === 1 ? 'matters' : 'matter'} to you</span></div>
-      <div class="hero-meta">About ${b.readMinutes} min to read · ${esc(b.input.industries.join(', '))} · ${esc(b.input.markets.join(', '))}${b.input.companies.length ? ' · ' + esc(b.input.companies.join(', ')) : ''}</div>
-      <div class="tools">${canSpeak && n ? `<button type="button" class="tool listen" id="listenBtn" data-label='${listenLabel}'>${listenLabel}</button>` : ''}<button type="button" class="tool" id="mailBtn">Email me this</button></div>
-      <form class="mailbox" id="mailbox" hidden><input type="email" id="mailTo" placeholder="you@company.com" required><button class="tool" type="submit" id="mailSend">Send</button><span id="mailMsg"></span></form>
-    </header>`;
+  const listenLabel = `<span class="play">▶</span>Listen`;
+  let html = `<div class="dateline"><span>${esc(b.dateLabel)}. ${esc(b.input.role)} brief.<br><span class="hero-line"><b class="cnt">${Number(b.counts.fetched).toLocaleString('en-IN')}</b> articles read<span class="arrow">→</span><b class="cnt">${n}</b> ${n === 1 ? 'matters' : 'matter'} to you · About ${b.readMinutes} min</span></span>
+    <div class="tools">${canSpeak && n ? `<button type="button" class="tool" id="listenBtn" data-label='${listenLabel}'>${listenLabel}</button>` : ''}<button type="button" class="tool" id="mailBtn">Email me this</button></div></div>
+    <form class="mailbox" id="mailbox" hidden><input type="email" id="mailTo" placeholder="you@company.com" required><button class="tool" type="submit" id="mailSend">Send</button><span id="mailMsg"></span></form>`;
   if (b.backupReason) html += `<p class="note">${esc(b.backupReason)}</p>`;
   if (b.models?.summary?.startsWith('backup')) html += `<p class="note">The AI models were unavailable, so this brief uses the original headlines.</p>`;
 
   if (b.multi) html += glanceHtml(b);
-  else html += `<h2 class="sect">The big picture</h2><p class="overview">${esc(b.overview || '')}</p>
+  else html += `<h1 class="big">The big picture</h1><p class="overview">${esc(b.overview || '')}</p>
     <p class="provenance"><a href="/hood.html?id=${b.id}">See how these stories were chosen</a></p>`;
-
-  const cu = areaFilter || b.quiet ? [] : comingUp(b);
-  html += comingHtml(cu);
 
   if (b.quiet) {
     const m = b.closestMiss;
-    if (m && m.headline) html += `<h2 class="sect">The closest call</h2><ul class="items">${itemHtml(m, b, false)}</ul>`;
+    if (m && m.headline) html += `<h2 class="group">The closest call</h2><ul class="items">${itemHtml(m, b, false)}</ul>`;
   } else {
-    html += `<h2 class="sect">${areaFilter ? esc(areaFilter) : 'Needs your attention'}</h2><ul class="items">${top.map(it => itemHtml(it, b, false)).join('')}</ul>`;
-    if (rest.length) html += `<h2 class="sect">Also on the radar</h2><ul class="items">${rest.map(it => itemHtml(it, b, true)).join('')}</ul>`;
+    html += `<h2 class="group">${areaFilter ? esc(areaFilter) : 'Needs your attention'}</h2><ul class="items">${top.map(it => itemHtml(it, b, false)).join('')}</ul>`;
+    if (rest.length) html += `<h2 class="group">Also on the radar</h2><ul class="items">${rest.map(it => itemHtml(it, b, true)).join('')}</ul>`;
   }
   html += `<div class="closing">${fbHtml(b.id, 'brief', '<span style="color:var(--ink2)">Was this brief useful?</span>')}</div>`;
   $('#brief').innerHTML = html; $('#brief').hidden = false;
   $('#hoodLink').href = `/hood.html?id=${b.id}`;
 
-  document.querySelectorAll('.cu-cal').forEach(x => { x.onclick = e => { e.stopPropagation(); downloadIcs(cu[+x.dataset.cal]); x.textContent = '✓ Added'; }; });
-  document.querySelectorAll('.cu').forEach(x => { x.onclick = () => { const c = document.getElementById('it-' + x.dataset.item); if (c) { c.querySelector('details').open = true; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }; });
   const lb = $('#listenBtn'); if (lb) lb.onclick = () => (speaking ? stopListening() : startListening(b));
-
   const mb = $('#mailBtn');
   mb.onclick = () => { $('#mailbox').hidden = !$('#mailbox').hidden; if (!$('#mailbox').hidden) $('#mailTo').focus(); };
   $('#mailTo').value = localStorage.getItem('fr-mail') || '';
