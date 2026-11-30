@@ -9,6 +9,20 @@
   const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let W = 0, H = 0, col = {}, frame = 0, busy = false;
   const dots = [], cards = [{ lit: 0.6 }, { lit: 0.3 }, { lit: 0.45 }];
+  // Card text: before a brief, the product's real structure (topic + "why it matters" for the chosen role);
+  // after a brief, that brief's own top headlines. Never invented news.
+  const DEFAULT_TOPICS = ['Regulation', 'Tracked company', 'Industry'];
+  let cardText = null;
+  const SOURCES = ['RBI', 'SEBI', 'PIB', 'Google News'];
+  const FONT = '"Inter", -apple-system, "Segoe UI", Roboto, sans-serif';
+  function fit(text, maxW) {
+    if (maxW <= 12) return '';
+    if (ctx.measureText(text).width <= maxW) return text;
+    let lo = 0, hi = text.length;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ctx.measureText(text.slice(0, m) + '…').width <= maxW) lo = m; else hi = m - 1; }
+    return lo ? text.slice(0, lo).trimEnd() + '…' : '';
+  }
+  const role = () => (document.getElementById('role') || {}).value || 'CEO';
 
   function readColors() {
     const s = getComputedStyle(document.documentElement), v = k => s.getPropertyValue(k).trim();
@@ -26,7 +40,7 @@
     const pad = slim ? 6 : 12, gap = slim ? 5 : 10;
     // Four equal columns, matching the step labels below: Read | Filter (lens) | Summarise (branches) | Tailor (cards).
     const lx = W * 0.375;                                  // lens centre = centre of column 2
-    const cardX = W * 0.75 + (narrow ? 2 : 8), cardW = W - cardX - 2;
+    const cardX = W * (narrow ? 0.72 : 0.70), cardW = W - cardX - 2;
     const ch = (H - 2 * pad - 2 * gap) / 3;
     return { narrow, slim, pad, gap, lx, ly: H / 2, rx: Math.max(3, H * 0.045), ry: H * 0.36,
       fieldStart: W * 0.06, bx: lx + (cardX - lx) * 0.45, cardX, cardW, ch,
@@ -37,7 +51,8 @@
 
   function spawn(g) {
     const sel = Math.random() < 0.028;
-    dots.push({ x: -6 - Math.random() * 20, y0: g.pad + Math.random() * (H - 2 * g.pad), v: 0.75 + Math.random() * 0.5,
+    const label = !sel && Math.random() < 0.006 && dots.filter(x => x.label).length < 3 ? SOURCES[Math.floor(Math.random() * SOURCES.length)] : null;
+    dots.push({ label, x: -6 - Math.random() * 20, y0: g.pad + Math.random() * (H - 2 * g.pad), v: 0.75 + Math.random() * 0.5,
       r: sel ? 1.9 : 0.7 + Math.random() * 1.3, a: 0.18 + Math.random() * 0.42, sel, card: Math.floor(Math.random() * 3), t: 0, phase: 'field' });
   }
   function step() {
@@ -86,6 +101,11 @@
       if (d.sel) continue;
       const a = d.a * (1 - (d.fade || 0)) * smooth(d.x / (W * 0.1)); // soft left edge
       if (a < 0.01) continue;
+      if (d.label) {
+        if (g.slim) continue;
+        ctx.globalAlpha = Math.min(0.75, a * 1.6); ctx.font = `500 10px ${FONT}`; ctx.textBaseline = 'middle';
+        ctx.fillText(d.label, d.x, d.y); continue;
+      }
       ctx.globalAlpha = a;
       ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
     }
@@ -94,6 +114,10 @@
     ctx.beginPath(); ctx.ellipse(g.lx, g.ly, g.rx, g.ry, 0, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 0.6; ctx.strokeStyle = col.mint; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.ellipse(g.lx, g.ly, g.rx, g.ry, 0, 0, Math.PI * 2); ctx.stroke();
+    if (!g.slim) {
+      ctx.globalAlpha = 0.75; ctx.fillStyle = col.mute; ctx.font = `500 10px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('materiality bar', g.lx, g.ly + g.ry + 6); ctx.textAlign = 'left';
+    }
     // Output line and branches to the cards.
     ctx.lineWidth = 1;
     ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.moveTo(g.lx + g.rx, g.ly); ctx.lineTo(g.bx, g.ly); ctx.stroke();
@@ -119,12 +143,18 @@
       const dx = x + Math.max(10, h * 0.42), dr = Math.max(2.2, Math.min(4, h * 0.1));
       ctx.globalAlpha = 0.45 + 0.55 * c.lit; ctx.fillStyle = col.mint;
       ctx.beginPath(); ctx.arc(dx, y + h / 2, dr, 0, Math.PI * 2); ctx.fill();
-      const tx = dx + Math.max(9, h * 0.38), arrowW = g.narrow || g.slim ? 0 : 26, tw = w - (tx - x) - arrowW - 12;
-      const lh = g.slim ? 2.5 : 3.5;
-      ctx.globalAlpha = 0.6; ctx.fillStyle = col.ink2;
-      rr(tx, y + h * 0.36 - lh / 2, tw * [0.72, 0.62, 0.68][i], lh, lh / 2); ctx.fill();
-      ctx.globalAlpha = 0.28; ctx.fillStyle = col.mute;
-      rr(tx, y + h * 0.64 - lh / 2, tw * [0.92, 0.8, 0.86][i], lh, lh / 2); ctx.fill();
+      const tx = dx + Math.max(9, h * 0.38), arrowW = g.narrow || g.slim ? 0 : 24, tw = w - (tx - x) - arrowW - 10;
+      const ct = (cardText && cardText[i]) || { topic: DEFAULT_TOPICS[i], line: `Why it matters for a ${role()}` };
+      ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      if (g.slim || g.narrow) {
+        ctx.globalAlpha = 0.85; ctx.fillStyle = col.ink2; ctx.font = `500 ${g.slim ? 10 : 9.5}px ${FONT}`;
+        ctx.fillText(fit(g.slim && cardText ? ct.line : ct.topic, tw), tx, y + h / 2 + 0.5);
+      } else {
+        ctx.globalAlpha = 0.95; ctx.fillStyle = col.mint; ctx.font = `600 9px ${FONT}`;
+        ctx.fillText(fit(ct.topic.toUpperCase(), tw), tx, y + h * 0.33);
+        ctx.globalAlpha = 0.9; ctx.fillStyle = col.ink2; ctx.font = `400 11px ${FONT}`;
+        ctx.fillText(fit(ct.line, tw), tx, y + h * 0.68);
+      }
       if (arrowW) {
         const ax = x + w - 22, ay = y + h / 2;
         ctx.globalAlpha = 0.55; ctx.strokeStyle = col.mute; ctx.lineWidth = 1.3;
@@ -145,5 +175,5 @@
   new MutationObserver(() => { readColors(); if (still) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (W) for (let i = 0; i < 900; i++) step(); // start mid-flow, so the first view is already moving
   if (still) draw(); else loop();
-  window.frHero = { busy: on => { busy = !!on; } };
+  window.frHero = { busy: on => { busy = !!on; }, setCards: list => { cardText = list && list.length ? list : null; if (still) draw(); } };
 })();

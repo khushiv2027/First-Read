@@ -257,7 +257,7 @@ body.has-brief .hero canvas{height:72px}
 body.loading .stages li{color:var(--mute)}body.loading .stages li b{color:var(--mute)}body.loading .stages li.done b{color:var(--ink2)}body.loading .stages li.on b{color:var(--ink)}
 .stages li.done b{color:var(--ink2)}.stages li.done::before{background:var(--ink2);border-color:var(--ink2)}.stages li.done::after{background:var(--ink2)}
 .stages li.on b{color:var(--ink)}.stages li.on::before{border-color:var(--co);background:var(--co);box-shadow:0 0 0 4px rgba(95,211,141,.18);animation:blink 1.4s ease-in-out infinite}
-body.has-brief:not(.loading) .stages{display:none}
+body.has-brief .stages{margin-top:8px}body.has-brief .stages li{padding-top:18px}body.has-brief:not(.loading) .stages li b{font-weight:500;font-size:13px;color:var(--ink2)}
 body.has-brief .stages small{display:none}
 .status-line{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13.5px;color:var(--ink2)}
 .status-line .pulse{width:6px;height:6px}

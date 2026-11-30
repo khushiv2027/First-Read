@@ -252,6 +252,9 @@ function render(b) {
     drawForm();
   }
   const items = areaFilter ? b.items.filter(it => it.areas.includes(areaFilter)) : b.items;
+  // The graphic's cards show this brief's own top stories (topic + headline); fewer than 3 -> the rest keep the default text.
+  const tops = (b.quiet ? [] : b.items.filter(it => it.material !== false)).slice(0, 3).map(it => ({ topic: TOPIC[it.bucket] || 'Story', line: it.headline }));
+  window.frHero?.setCards(tops);
   // Guardrail: items below the materiality bar are not shown as full stories; they go to a compact "Below the bar" list.
   const strong = items.filter(it => it.material !== false), weak = items.filter(it => it.material === false);
   const top = areaFilter ? strong : strong.slice(0, 3), rest = areaFilter ? [] : strong.slice(3);
