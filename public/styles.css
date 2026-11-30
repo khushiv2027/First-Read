@@ -217,3 +217,4 @@ html[data-theme=light]{color-scheme:light}
 [data-theme=light] #mailSend{color:#fff}
 [data-theme=light] #mailSend:hover{background:#000}
 [data-theme=light] #mailSend.sent{color:#fff}
+footer.fine{font-size:11.5px;padding:24px 24px 32px;opacity:.8}
