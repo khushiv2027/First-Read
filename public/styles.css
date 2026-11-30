@@ -227,9 +227,10 @@ body{background:radial-gradient(900px 420px at 50% -160px,rgba(76,199,224,.10),t
 /* hero: articles stream into a few brief cards */
 .ask{padding-top:40px}
 .hero{margin:0 0 30px}
-.hero canvas{display:block;width:100%;height:124px}
+/* On wide screens the graphic extends past the text column into the side space (up to 1080px), centred. */
+.hero canvas{display:block;height:168px;width:min(1080px,calc(100vw - 48px));margin-left:calc(50% - min(540px,50vw - 24px))}
 .hero-cap{margin:12px 0 0;color:var(--mute);font-size:13.5px}
-body.has-brief .hero{margin:0 0 14px}body.has-brief .hero canvas{height:72px}body.has-brief .hero-cap{display:none}
+body.has-brief .hero{margin:0 0 14px}body.has-brief .hero canvas{height:84px}body.has-brief .hero-cap{display:none}
 /* icons */
 .ic{width:15px;height:15px;flex:0 0 15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
 .field>span{display:flex!important;align-items:center;gap:6px}
@@ -258,4 +259,4 @@ body.has-brief .hero{margin:0 0 14px}body.has-brief .hero canvas{height:72px}bod
 .sig i{width:3px;border-radius:1px;background:var(--line2)}
 .sig i:nth-child(1){height:3px}.sig i:nth-child(2){height:5px}.sig i:nth-child(3){height:7px}.sig i:nth-child(4){height:9px}.sig i:nth-child(5){height:11px}
 .sig i.f{background:var(--mute)}.sig.ok i.f{background:var(--co)}
-@media(max-width:720px){.hero canvas{height:100px}.ask{padding-top:28px}.stages li{font-size:11.5px}}
+@media(max-width:720px){.hero canvas{height:120px}body.has-brief .hero canvas{height:70px}.ask{padding-top:28px}.stages li{font-size:11.5px}}
