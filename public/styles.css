@@ -224,12 +224,12 @@ body{background:radial-gradient(900px 420px at 50% -160px,rgba(76,199,224,.10),t
 .top{border-bottom-color:transparent;box-shadow:0 1px 0 var(--line)}
 .mark{grid-template-columns:repeat(2,12px)}.mark i{width:12px;height:12px}
 /* hero: headline, then the graphic under the form with its four steps (which also show progress) */
-.ask-title{font-size:40px;line-height:1.15;margin-bottom:12px;letter-spacing:-.6px}
+.ask-title{font-size:48px;line-height:1.12;margin-bottom:12px;letter-spacing:-.8px}
 .ask-title .accent{color:var(--co)}
-.ask-sub{color:var(--ink2);margin:0 0 30px;font-size:16.5px;max-width:34em}
+.ask-sub{color:var(--ink2);margin:0 0 30px;font-size:14.5px;max-width:38em}
 /* once a brief is showing, the headline stays but compact */
-body.has-brief .ask-title{font-size:26px;margin-bottom:4px}
-body.has-brief .ask-sub{font-size:14.5px;margin-bottom:18px}
+body.has-brief .ask-title{font-size:30px;margin-bottom:4px}
+body.has-brief .ask-sub{font-size:13px;margin-bottom:18px}
 /* the graphic + steps sit on their own panel so the "how it works" stage reads as one object */
 :root{--panel:#101012}[data-theme=light]{--panel:#fbfaf7}
 .hero{margin:38px 0 0;padding:22px 22px 18px;border:1px solid var(--line);border-radius:18px;
@@ -273,4 +273,4 @@ body.has-brief .stages small{display:none}
 .sig i{width:3px;border-radius:1px;background:var(--line2)}
 .sig i:nth-child(1){height:3px}.sig i:nth-child(2){height:5px}.sig i:nth-child(3){height:7px}.sig i:nth-child(4){height:9px}.sig i:nth-child(5){height:11px}
 .sig i.f{background:var(--mute)}.sig.ok i.f{background:var(--co)}
-@media(max-width:720px){.hero{padding:16px 12px 14px}body.has-brief .ask-title{font-size:22px}.hero canvas{height:110px}body.has-brief .hero canvas{height:60px}.ask{padding-top:28px}.ask-title{font-size:29px}.stages li small{display:none}.stages li b{font-size:12.5px}}
+@media(max-width:720px){.hero{padding:16px 12px 14px}body.has-brief .ask-title{font-size:25px}.hero canvas{height:110px}body.has-brief .hero canvas{height:60px}.ask{padding-top:28px}.ask-title{font-size:34px}.ask-sub{font-size:14px}.stages li small{display:none}.stages li b{font-size:12.5px}}
