@@ -206,7 +206,7 @@ html[data-theme=light]{color-scheme:light}
 /* Listen and Email use the same filled style as "Prepare my brief" */
 .tools .tool{background:var(--ink);color:#0b0b0c;border:0;font-weight:600;padding:8px 16px}
 .tools .tool:hover{background:#fff}
-.tools .tool.on,.tools .tool.on:hover,#listenBtn.on,#listenBtn.on:hover,.tools #mailBtn.sent{background:var(--co);color:#0b0b0c}
+.tools .tool.on,.tools .tool.on:hover,#listenBtn.on,#listenBtn.on:hover,#mailBtn.on,#mailBtn.on:hover,.tools #mailBtn.sent{background:var(--co);color:#0b0b0c}
 .tools .tool .eq i{background:#0b0b0c}
 [data-theme=light] .tools .tool{color:#fff}
 [data-theme=light] .tools .tool:hover{background:#000}

@@ -300,7 +300,7 @@ function render(b) {
 
   const lb = $('#listenBtn'); if (lb) lb.onclick = () => (speaking ? stopListening() : startListening(b));
   const mb = $('#mailBtn');
-  mb.onclick = () => { $('#mailbox').hidden = !$('#mailbox').hidden; if (!$('#mailbox').hidden) $('#mailTo').focus(); };
+  mb.onclick = () => { const box = $('#mailbox'); box.hidden = !box.hidden; mb.classList.toggle('on', !box.hidden); if (!box.hidden) $('#mailTo').focus(); };
   $('#mailTo').value = localStorage.getItem('fr-mail') || '';
   $('#mailTo').oninput = () => { const sb = $('#mailSend'); if (sb.classList.contains('sent')) { sb.classList.remove('sent'); sb.textContent = 'Send'; } };
   $('#mailbox').onsubmit = async e => {
