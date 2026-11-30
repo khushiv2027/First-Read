@@ -169,6 +169,7 @@ code{color:var(--mute)}
 .tool.on{border-color:var(--co);color:var(--co)}
 #mailBtn.sent{border-color:var(--co);color:var(--co)}
 .tick{font-weight:700}
+#mailSend.sent{display:inline-flex;align-items:center;gap:6px}#mailSend .tick{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .item.speaking .headline{color:var(--co)}
 .favs{display:inline-flex;margin-left:2px}
 .favs img{width:15px;height:15px;border-radius:50%;background:#fff;object-fit:contain;margin-left:-4px;border:1px solid var(--line2)}

@@ -303,10 +303,9 @@ function render(b) {
     const j = r ? await r.json().catch(() => ({})) : {};
     $('#mailSend').disabled = false; $('#mailSend').textContent = 'Send';
     if (r && r.ok) {
-      mb.classList.add('sent'); mb.innerHTML = `<span class="tick">✓</span>Sent to ${esc(email)}`; mb.title = 'Click to send again';
-      $('#mailSend').classList.add('sent'); $('#mailSend').innerHTML = '<span class="tick">✓</span> Sent';
+      $('#mailSend').classList.add('sent'); $('#mailSend').innerHTML = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sent';
     } else {
-      mb.classList.remove('sent'); $('#mailMsg').textContent = j.error || 'Could not send. Try again.';
+      $('#mailMsg').textContent = j.error || 'Could not send. Try again.';
     }
   };
   const clear = $('#clearArea');
